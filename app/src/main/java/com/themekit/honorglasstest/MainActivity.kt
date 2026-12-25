@@ -66,6 +66,7 @@ import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
 import com.themekit.honorglass.HonorGlassButton
 import com.themekit.honorglass.HonorGlassEngine
+import com.themekit.honorglass.HonorGlassInput
 import com.themekit.honorglass.HonorGlassSideBar
 import com.themekit.honorglass.HonorGlassSideBarItem
 import com.themekit.honorglass.HonorGlassTab
@@ -302,6 +303,7 @@ private fun HonorDemoPage(
     val tab = demoTabs[tabIndex]
     val cs = MiuixTheme.colorScheme
     var sampleTab by remember { mutableIntStateOf(0) }
+    var sampleQuery by remember { mutableStateOf("") }
 
     LazyColumn(
         state = listState,
@@ -485,6 +487,27 @@ private fun HonorDemoPage(
                         )
                     }
                 }
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = "组件库 · 信息同款顶部玻璃输入框",
+                    color = cs.onSurface,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                HonorGlassInput(
+                    value = sampleQuery,
+                    onValueChange = { sampleQuery = it },
+                    placeholder = "搜索信息",
+                    glassMode = glassMode,
+                )
             }
         }
 
