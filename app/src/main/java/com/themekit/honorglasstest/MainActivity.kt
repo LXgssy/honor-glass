@@ -68,10 +68,10 @@ import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
 import com.themekit.honorglass.HonorGlassBottomBarWithAction
 import com.themekit.honorglass.HonorGlassBottomSheet
-import com.themekit.honorglass.HonorGlassDialog
 import com.themekit.honorglass.HonorGlassGlyph
 import com.themekit.honorglass.HonorGlassMenu
 import com.themekit.honorglass.HonorGlassMenuItem
+import com.themekit.honorglass.HonorGlassOneShotMenu
 import com.themekit.honorglass.HonorGlassOverlayHost
 import com.themekit.honorglass.rememberHonorGlassMenuAnchorState
 import com.themekit.honorglass.honorGlassMenuAnchor
@@ -362,7 +362,6 @@ private fun HonorDemoPage(
     var sampleTab by remember { mutableIntStateOf(0) }
     var sampleQuery by remember { mutableStateOf("") }
     var sampleCardClicks by remember { mutableIntStateOf(0) }
-    var showGlassDialog by remember { mutableStateOf(false) }
     var showGlassSheet by remember { mutableStateOf(false) }
     var showGlassMenu by remember { mutableStateOf(false) }
     var overlayAction by remember { mutableStateOf("") }
@@ -669,7 +668,7 @@ private fun HonorDemoPage(
                     .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
                 Text(
-                    text = "组件库 · 玻璃弹窗 / 底部弹窗 / 菜单",
+                    text = "组件库 · 底部弹窗 / 玻璃菜单 / 三点一镜到底菜单",
                     color = cs.onSurface,
                     fontSize = 14.sp,
                 )
@@ -679,8 +678,8 @@ private fun HonorDemoPage(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DemoOverlayTrigger("弹窗") { showGlassDialog = true }
                     DemoOverlayTrigger("底部弹窗") { showGlassSheet = true }
+                    Spacer(Modifier.weight(1f))
                     Box {
                         DemoOverlayTrigger(
                             text = "玻璃菜单",
@@ -723,6 +722,103 @@ private fun HonorDemoPage(
                         )
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "三点一镜到底菜单 · 日历主页右上角",
+                        color = cs.onSurface.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HonorGlassOneShotMenu(
+                        glassMode = glassMode,
+                        items = listOf(
+                            HonorGlassMenuItem(
+                                text = "跳转到指定日期",
+                                onClick = { overlayAction = "三点菜单：跳转到指定日期" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Search,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "课程表",
+                                onClick = { overlayAction = "三点菜单：课程表" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Contacts,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "账户管理",
+                                onClick = { overlayAction = "三点菜单：账户管理" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Dialer,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "订阅管理",
+                                onClick = { overlayAction = "三点菜单：订阅管理" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Favorites,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "筛选",
+                                onClick = { overlayAction = "三点菜单：筛选" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Search,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "打印",
+                                onClick = { overlayAction = "三点菜单：打印" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Close,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                            HonorGlassMenuItem(
+                                text = "设置",
+                                onClick = { overlayAction = "三点菜单：设置" },
+                                leadingIcon = {
+                                    HonorGlassGlyph(
+                                        glyph = HonorGlassGlyph.Contacts,
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            ),
+                        ),
+                    ) {
+                        ThreeDotsGlyph(tint = LocalContentColor.current)
+                    }
+                }
                 if (overlayAction.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -732,17 +828,6 @@ private fun HonorDemoPage(
                     )
                 }
             }
-            HonorGlassDialog(
-                visible = showGlassDialog,
-                onDismissRequest = { showGlassDialog = false },
-                title = "荣耀液态玻璃弹窗",
-                text = "HonorGlassDialog 使用原生荣耀液态玻璃面板与原生外阴影，点击遮罩或取消可关闭。",
-                glassMode = glassMode,
-                onConfirm = {
-                    overlayAction = "弹窗：确定"
-                    showGlassDialog = false
-                },
-            )
             HonorGlassBottomSheet(
                 visible = showGlassSheet,
                 onDismissRequest = { showGlassSheet = false },
@@ -813,6 +898,24 @@ private fun HonorDemoPage(
     }
 }
 
+
+@Composable
+private fun ThreeDotsGlyph(tint: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        repeat(3) {
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(tint),
+            )
+        }
+    }
+}
 
 @Composable
 private fun DemoOverlayTrigger(
