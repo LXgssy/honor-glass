@@ -403,8 +403,10 @@ fun HonorGlassBottomBar(
         dampedDragAnimation.animateToValue(index.toFloat())
     }
 
-    val interactiveHighlight = remember(animationScope, tabWidthPx, dampedDragAnimation) {
-        InteractiveHighlight(
+    // InteractiveHighlight lives in the Miuix-blur fallback path only; it references
+    // Miuix 0.9.5-only RuntimeShader helpers, so never construct it for native Honor glass.
+    val interactiveHighlight = remember(animationScope, tabWidthPx, dampedDragAnimation, glassActive) {
+        if (glassActive) null else InteractiveHighlight(
             animationScope = animationScope,
             position = { size, _ ->
                 Offset(
@@ -607,7 +609,7 @@ fun HonorGlassBottomBar(
                 )
                 .then(
                     if (isBlurEnabled && !glassActive) {
-                        interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier)
+                        interactiveHighlight?.let { it.modifier.then(it.gestureModifier) } ?: Modifier
                     } else Modifier
                 )
                 .then(
@@ -725,7 +727,7 @@ fun HonorGlassBottomBar(
                             },
                             onDrawSurface = { drawRect(containerColor) },
                         )
-                        .then(interactiveHighlight.modifier)
+                        .then(interactiveHighlight?.modifier ?: Modifier)
                         .height(tokens.itemHeight)
                         .padding(horizontal = tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset),
                     verticalAlignment = Alignment.CenterVertically,
