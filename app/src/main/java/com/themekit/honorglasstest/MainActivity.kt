@@ -67,7 +67,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
 import com.themekit.honorglass.HonorGlassBottomBarWithAction
-import com.themekit.honorglass.HonorGlassBottomSheet
 import com.themekit.honorglass.HonorGlassGlyph
 import com.themekit.honorglass.HonorGlassMenu
 import com.themekit.honorglass.HonorGlassMenuItem
@@ -362,7 +361,6 @@ private fun HonorDemoPage(
     var sampleTab by remember { mutableIntStateOf(0) }
     var sampleQuery by remember { mutableStateOf("") }
     var sampleCardClicks by remember { mutableIntStateOf(0) }
-    var showGlassSheet by remember { mutableStateOf(false) }
     var showGlassMenu by remember { mutableStateOf(false) }
     var overlayAction by remember { mutableStateOf("") }
     val glassMenuAnchor = rememberHonorGlassMenuAnchorState()
@@ -668,7 +666,7 @@ private fun HonorDemoPage(
                     .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
                 Text(
-                    text = "组件库 · 底部弹窗 / 玻璃菜单 / 三点一镜到底菜单",
+                    text = "组件库 · 玻璃菜单（一周开始日）/ 三点一镜到底菜单",
                     color = cs.onSurface,
                     fontSize = 14.sp,
                 )
@@ -678,47 +676,26 @@ private fun HonorDemoPage(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DemoOverlayTrigger("底部弹窗") { showGlassSheet = true }
                     Spacer(Modifier.weight(1f))
                     Box {
                         DemoOverlayTrigger(
-                            text = "玻璃菜单",
+                            text = "玻璃菜单 · 一周开始日",
                             modifier = Modifier.honorGlassMenuAnchor(glassMenuAnchor),
                         ) { showGlassMenu = true }
                         HonorGlassMenu(
                             expanded = showGlassMenu,
                             onDismissRequest = { showGlassMenu = false },
                             anchorState = glassMenuAnchor,
-                            glassMode = glassMode,
                             items = listOf(
+                                "区域默认", "星期日", "星期一", "星期二",
+                                "星期三", "星期四", "星期五", "星期六",
+                            ).mapIndexed { index, label ->
                                 HonorGlassMenuItem(
-                                    text = "复制",
-                                    onClick = { overlayAction = "菜单：复制" },
-                                    leadingIcon = {
-                                        HonorGlassGlyph(
-                                            glyph = HonorGlassGlyph.Search,
-                                            tint = cs.onSurface,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                ),
-                                HonorGlassMenuItem(
-                                    text = "收藏",
-                                    onClick = { overlayAction = "菜单：收藏" },
-                                    leadingIcon = {
-                                        HonorGlassGlyph(
-                                            glyph = HonorGlassGlyph.Favorites,
-                                            tint = cs.onSurface,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                ),
-                                HonorGlassMenuItem(
-                                    text = "删除",
-                                    onClick = { overlayAction = "菜单：删除" },
-                                    destructive = true,
-                                ),
-                            ),
+                                    text = label,
+                                    checked = index == 2,
+                                    onClick = { overlayAction = "一周开始日：$label" },
+                                )
+                            },
                         )
                     }
                 }
@@ -735,7 +712,6 @@ private fun HonorDemoPage(
                         modifier = Modifier.weight(1f),
                     )
                     HonorGlassOneShotMenu(
-                        glassMode = glassMode,
                         items = listOf(
                             HonorGlassMenuItem(
                                 text = "跳转到指定日期",
@@ -743,8 +719,8 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Search,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -754,8 +730,8 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Contacts,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -765,8 +741,8 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Dialer,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -776,19 +752,20 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Favorites,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
                             HonorGlassMenuItem(
                                 text = "筛选",
+                                trailingArrow = true,
                                 onClick = { overlayAction = "三点菜单：筛选" },
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Search,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -798,8 +775,8 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Close,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -809,8 +786,8 @@ private fun HonorDemoPage(
                                 leadingIcon = {
                                     HonorGlassGlyph(
                                         glyph = HonorGlassGlyph.Contacts,
-                                        tint = cs.onSurface,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = LocalContentColor.current,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 },
                             ),
@@ -826,30 +803,6 @@ private fun HonorDemoPage(
                         color = cs.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp,
                     )
-                }
-            }
-            HonorGlassBottomSheet(
-                visible = showGlassSheet,
-                onDismissRequest = { showGlassSheet = false },
-                title = "荣耀液态玻璃底部弹窗",
-                glassMode = glassMode,
-            ) {
-                Text(
-                    text = "HonorGlassBottomSheet 从底部弹出，复用 HonorGlassContainer 的原生材质、圆角与阴影。",
-                    color = LocalContentColor.current.copy(alpha = 0.72f),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    DemoOverlayTrigger("关闭", Modifier.weight(1f)) { showGlassSheet = false }
-                    DemoOverlayTrigger("确定", Modifier.weight(1f)) {
-                        overlayAction = "底部弹窗：确定"
-                        showGlassSheet = false
-                    }
                 }
             }
         }
