@@ -257,7 +257,8 @@ private fun HonorGlassTestScreen() {
             HonorGlassBottomBar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 28.dp, end = 28.dp, bottom = bottomPadding)
+                    .padding(start = 18.dp, end = 18.dp, bottom = bottomPadding)
+                    .fillMaxWidth()
                     .graphicsLayer { translationX = with(density) { barShiftDp.dp.toPx() } },
                 selectedIndex = selectedIndex,
                 onSelected = { selectedIndex = it },
@@ -279,7 +280,7 @@ private fun HonorGlassTestScreen() {
                             modifier = Modifier.size(24.dp),
                             colorFilter = ColorFilter.tint(LocalContentColor.current),
                         )
-                        Text(text = tab.label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
+                        Text(text = tab.label, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1)
                     }
                 }
             }
