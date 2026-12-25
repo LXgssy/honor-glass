@@ -6,18 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -29,12 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -43,53 +31,50 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.max
 import kotlin.math.roundToInt
 
-private val HonorAnchorAlphaSpring = honorPopupSpring(1754.6f, 83.78f) // Android.widget.HnPopupWindowOneShotAnimHelper.ANCHOR_ALPHA_INTERPOLATOR
-
 /**
- * Honor MagicOS one-shot overflow menu, matching Calendar main page's top-right three-dot menu.
+ * Honor MagicOS one-shot overflow menu, reverse-engineered from Calendar main page's top-right
+ * three-dot menu (`PopupWindow.showAsFollowMenuFromAnchor` in non-follow one-shot mode +
+ * `HnPopupWindowOneShotAnimHelper` + `PopupWindowEx`).
  *
- * The circular glass trigger and the menu panel are one continuous surface (一镜到底):
- * - the panel starts as the exact trigger rect (same size, same circular corner radius),
- * - its bounds spring from the trigger rect to the final panel rect (top-right aligned to the
- *   trigger, expanding left/down) using the framework's WINDOW_X/Y, BG_WIDTH/HEIGHT and
- *   ANCHOR/CONTENT spring constants from `HnPopupWindowOneShotAnimHelper`,
- * - corner radius springs from half the button size to [menuCornerRadius] (30dp default),
- * - the button glyph cross-fades out while the menu content fades in (50ms delayed, like the
- *   framework), and the whole glass surface is laid out per frame so the native refraction
- *   stretches with the spring.
- * Dismiss reverses the springs and lands back exactly on the trigger before it is shown again.
- *
- * The trigger is rendered by this component; [buttonContent] is drawn both in the resting
- * circular glass button and inside the initial/final morph state so there is no visual seam.
+ * - Surface is Calendar's `hnnormal_popup_window_background` (90% adaptive translucent rounded
+ *   panel with elevation shadow). The circular trigger uses the same surface so the morph has no
+ *   material seam.
+ * - The panel starts as the exact trigger rect + circular corner radius and springs to the final
+ *   panel bounds: WINDOW_X/Y move its center, BG_HEIGHT grows immediately, BG_WIDTH is delayed by
+ *   50ms like the framework, and corner radius springs from button radius to 30dp.
+ * - The panel content is inside the scaling surface (PopupBackgroundView wraps contentView in
+ *   framework), fading in with CONTENT spring after 50ms.
+ * - The captured trigger glyph stays unscaled at the anchor and fades out with the fast
+ *   ANCHOR_ALPHA spring on show; on dismiss content fades out, the panel springs back to the
+ *   trigger rect, and the glyph fades back in after 50ms.
  */
 @Composable
 fun HonorGlassOneShotMenu(
     items: List<HonorGlassMenuItem>,
     modifier: Modifier = Modifier,
-    glassMode: Int = HonorGlassEngine.MODE_LIQUID,
-    buttonSize: Dp = 48.dp,
-    menuWidth: Dp = 200.dp,
-    menuCornerRadius: Dp = 30.dp,
+    @Suppress("UNUSED_PARAMETER") glassMode: Int = HonorGlassEngine.MODE_LIQUID,
+    buttonSize: Dp = 40.dp,
+    menuWidth: Dp? = null,
+    menuCornerRadius: Dp = HonorMenuCornerRadius,
+    accentColor: Color = MiuixTheme.colorScheme.primary,
     buttonContent: @Composable BoxScope.() -> Unit,
 ) {
     val host = LocalHonorGlassOverlayHost.current
     var expanded by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(false) }
-    LaunchedEffect(expanded) { if (expanded) active = true }
     val anchorState = rememberHonorGlassMenuAnchorState()
     val id = remember { Any() }
     val triggerInteraction = remember { MutableInteractionSource() }
     val triggerContentColor = MiuixTheme.colorScheme.onSurface
+    val density = LocalDensity.current
+    val buttonPx = with(density) { buttonSize.toPx() }
 
     Box(
         modifier = modifier
@@ -100,23 +85,32 @@ fun HonorGlassOneShotMenu(
                 interactionSource = triggerInteraction,
                 indication = null,
                 enabled = !active && host != null,
-                onClick = { expanded = true },
+                onClick = {
+                    expanded = true
+                    active = true
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
-        HonorGlassContainer(
-            modifier = Modifier.matchParentSize(),
-            glassMode = glassMode,
-            cornerRadius = buttonSize / 2,
-            contentPadding = PaddingValues(0.dp),
-            contentColor = triggerContentColor,
-            contentAlignment = Alignment.Center,
+        HonorMenuSurface(
+            leftPx = 0f,
+            topPx = 0f,
+            widthPx = buttonPx,
+            heightPx = buttonPx,
+            cornerRadiusPx = buttonPx / 2f,
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
-                content = buttonContent,
-            )
+            ) {
+                CompositionLocalProvider(LocalContentColor provides triggerContentColor) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                        content = buttonContent,
+                    )
+                }
+            }
         }
     }
 
@@ -130,10 +124,10 @@ fun HonorGlassOneShotMenu(
                     onDismissRequest = { expanded = false },
                     onExitFinished = { active = false },
                     modifier = Modifier,
-                    glassMode = glassMode,
                     buttonSize = buttonSize,
                     menuWidth = menuWidth,
                     menuCornerRadius = menuCornerRadius,
+                    accentColor = accentColor,
                     anchorContent = buttonContent,
                 )
             }
@@ -152,10 +146,10 @@ private fun HonorGlassOneShotMenuOverlay(
     onDismissRequest: () -> Unit,
     onExitFinished: () -> Unit,
     modifier: Modifier,
-    glassMode: Int,
     buttonSize: Dp,
-    menuWidth: Dp,
+    menuWidth: Dp?,
     menuCornerRadius: Dp,
+    accentColor: Color,
     anchorContent: @Composable BoxScope.() -> Unit,
 ) {
     BackHandler(onBack = onDismissRequest)
@@ -167,10 +161,12 @@ private fun HonorGlassOneShotMenuOverlay(
     val scrimInteraction = remember { MutableInteractionSource() }
     val panelInteraction = remember { MutableInteractionSource() }
 
-    val marginPx = with(density) { 8.dp.roundToPx() }
-    val panelWidthPx = with(density) { menuWidth.roundToPx() }
-    val panelHeightPx = with(density) { (items.size * 44 + 20).dp.roundToPx() }
-    val buttonCornerDp = buttonSize / 2
+    val marginHPx = with(density) { HonorMenuMarginH.roundToPx() }
+    val marginTopPx = with(density) { HonorMenuMarginTop.roundToPx() }
+    val marginBottomPx = with(density) { HonorMenuMarginBottom.roundToPx() }
+    val panelWidthPx = rememberHonorMenuWidthPx(items, menuWidth, density)
+    val panelHeightPx = honorMenuPanelHeightPx(items.size, density)
+    val startCornerDp = buttonSize / 2
 
     val anchorBounds = anchorState.boundsInWindow
     val anchorLocal = remember(anchorBounds, rootPosition) {
@@ -184,34 +180,37 @@ private fun HonorGlassOneShotMenuOverlay(
         }
     }
     val ready = rootSize.width > 0 && rootSize.height > 0 && anchorLocal != null
-    val finalRect = remember(anchorLocal, ready, rootSize, panelWidthPx, panelHeightPx, marginPx) {
+    val finalRect = remember(anchorLocal, ready, rootSize, panelWidthPx, panelHeightPx, marginHPx, marginTopPx, marginBottomPx) {
         if (!ready || anchorLocal == null) {
             Rect.Zero
         } else {
+            val maxLeft = (rootSize.width - panelWidthPx - marginHPx)
+                .coerceAtLeast(marginHPx)
+                .toFloat()
             val x = (anchorLocal.right - panelWidthPx)
-                .coerceIn(marginPx.toFloat(), (rootSize.width - panelWidthPx - marginPx).coerceAtLeast(marginPx).toFloat())
+                .coerceIn(marginHPx.toFloat(), maxLeft)
                 .roundToInt()
-            val maxTop = (rootSize.height - panelHeightPx - marginPx).coerceAtLeast(marginPx)
-            val preferTop = anchorLocal.top.roundToInt()
-            val aboveTop = anchorLocal.bottom.roundToInt() - panelHeightPx
-            // Calendar-style: align panel top with the trigger top and grow down. If there is
-            // not enough room below, align bottoms and grow upward instead.
+            val maxTop = (rootSize.height - panelHeightPx - marginBottomPx)
+                .toFloat()
+                .coerceAtLeast(marginTopPx.toFloat())
+            val preferTop = anchorLocal.top
+            val aboveTop = anchorLocal.bottom - panelHeightPx
+            // Calendar-style: panel top aligns with the trigger top and grows down/left. If there
+            // is not enough room below, align bottoms and grow upward instead.
             val y = when {
-                preferTop + panelHeightPx <= rootSize.height - marginPx -> preferTop.coerceAtLeast(marginPx)
-                aboveTop >= marginPx -> aboveTop
+                preferTop + panelHeightPx <= rootSize.height - marginBottomPx -> preferTop.coerceAtLeast(marginTopPx.toFloat())
+                aboveTop >= marginTopPx -> aboveTop
                 else -> maxTop
-            }
+            }.roundToInt()
             Rect(x.toFloat(), y.toFloat(), (x + panelWidthPx).toFloat(), (y + panelHeightPx).toFloat())
         }
     }
-    val startRect = anchorLocal ?: Rect.Zero
 
     val centerXProgress = remember { Animatable(0f) }
     val centerYProgress = remember { Animatable(0f) }
     val bgWidthProgress = remember { Animatable(0f) }
     val bgHeightProgress = remember { Animatable(0f) }
     val cornerProgress = remember { Animatable(0f) }
-    val bgAlphaProgress = remember { Animatable(0f) }
     val contentAlphaProgress = remember { Animatable(0f) }
     val anchorAlphaProgress = remember { Animatable(1f) }
 
@@ -225,12 +224,8 @@ private fun HonorGlassOneShotMenuOverlay(
                     delay(HONOR_MENU_ENTER_DELAY_MS)
                     bgWidthProgress.animateTo(1f, HonorBgWidthSpring)
                 }
-                launch {
-                    delay(HONOR_MENU_ENTER_DELAY_MS)
-                    bgHeightProgress.animateTo(1f, HonorBgHeightSpring)
-                }
+                launch { bgHeightProgress.animateTo(1f, HonorBgHeightSpring) }
                 launch { cornerProgress.animateTo(1f, HonorBgCornerSpring) }
-                launch { bgAlphaProgress.animateTo(1f, HonorAnchorSpring) }
                 launch {
                     delay(HONOR_MENU_ENTER_DELAY_MS)
                     contentAlphaProgress.animateTo(1f, HonorContentSpring)
@@ -244,7 +239,6 @@ private fun HonorGlassOneShotMenuOverlay(
                 launch { bgWidthProgress.animateTo(0f, HonorBgExitSpring) }
                 launch { bgHeightProgress.animateTo(0f, HonorBgExitSpring) }
                 launch { cornerProgress.animateTo(0f, HonorBgCornerExitSpring) }
-                launch { bgAlphaProgress.animateTo(0f, HonorAnchorExitSpring) }
                 launch { contentAlphaProgress.animateTo(0f, HonorContentExitSpring) }
                 launch {
                     delay(HONOR_MENU_ENTER_DELAY_MS)
@@ -255,6 +249,7 @@ private fun HonorGlassOneShotMenuOverlay(
         }
     }
 
+    val startRect = anchorLocal ?: Rect.Zero
     val startCenter = startRect.center
     val endCenter = finalRect.center
     val currentCenterX = startCenter.x + (endCenter.x - startCenter.x) * centerXProgress.value
@@ -265,13 +260,15 @@ private fun HonorGlassOneShotMenuOverlay(
     val currentTop = currentCenterY - currentBgHeight / 2f
     val scaleX = if (finalRect.width > 0f) currentBgWidth / finalRect.width else 1f
     val scaleY = if (finalRect.height > 0f) currentBgHeight / finalRect.height else 1f
-    val animatedCorner = (buttonCornerDp.value + (menuCornerRadius.value - buttonCornerDp.value) * cornerProgress.value).coerceAtLeast(0f)
+    val animatedCornerPx = with(density) {
+        (startCornerDp.value + (menuCornerRadius.value - startCornerDp.value) * cornerProgress.value)
+            .coerceAtLeast(0f)
+            .dp.toPx()
+    }
+    val contentAlpha = contentAlphaProgress.value.coerceIn(0f, 1f)
     val anchorFade = anchorAlphaProgress.value.coerceIn(0f, 1f)
-    val bgAlpha = bgAlphaProgress.value.coerceIn(0f, 1f)
-    val outerAlpha = max(bgAlpha, anchorFade)
-    val contentLayerAlpha = bgAlpha * contentAlphaProgress.value.coerceIn(0f, 1f)
-    val animatedWidth = with(density) { currentBgWidth.coerceAtLeast(1f).toDp() }
-    val animatedHeight = with(density) { currentBgHeight.coerceAtLeast(1f).toDp() }
+    val finalWidthDp = with(density) { finalRect.width.coerceAtLeast(1f).toDp() }
+    val finalHeightDp = with(density) { finalRect.height.coerceAtLeast(1f).toDp() }
 
     Box(
         modifier = Modifier
@@ -287,57 +284,46 @@ private fun HonorGlassOneShotMenuOverlay(
                 onClick = onDismissRequest,
             ),
     ) {
-        if (ready) {
-            // 1) Native Honor glass surface animating real layout bounds + real corner radius,
-            // starting exactly as the circular trigger and springing open into the panel shape.
-            HonorGlassContainer(
-                modifier = modifier
-                    .offset { IntOffset(currentLeft.roundToInt(), currentTop.roundToInt()) }
-                    .size(animatedWidth, animatedHeight)
-                    .graphicsLayer { alpha = outerAlpha }
-                    .clickable(
-                        interactionSource = panelInteraction,
-                        indication = null,
-                        enabled = expanded,
-                        onClick = {},
-                    ),
-                glassMode = glassMode,
-                cornerRadius = animatedCorner.dp,
-                contentPadding = PaddingValues(0.dp),
-                contentColor = contentColor,
-            ) {}
-
-            // 2) Menu content (framework transform: scaled/translated with the surface, alpha
-            // delayed 50ms by CONTENT_INTERPOLATOR).
-            Box(
-                modifier = modifier
-                    .offset { IntOffset(finalRect.left.roundToInt(), finalRect.top.roundToInt()) }
-                    .width(menuWidth)
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        this.scaleX = scaleX
-                        this.scaleY = scaleY
-                        translationX = currentLeft - finalRect.left
-                        translationY = currentTop - finalRect.top
-                        alpha = contentLayerAlpha
-                        clip = true
-                    }
-                    .padding(horizontal = 6.dp, vertical = 10.dp),
-            ) {
-                HonorGlassMenuRows(
-                    items = items,
+        if (ready && finalRect.width > 0f && finalRect.height > 0f) {
+            // 1) Official translucent panel surface, laid out at the animated trigger -> panel
+            // bounds and real corner radius; content scales with it and is clipped to the radius.
+            HonorMenuSurface(
+                leftPx = currentLeft,
+                topPx = currentTop,
+                widthPx = currentBgWidth,
+                heightPx = currentBgHeight,
+                cornerRadiusPx = animatedCornerPx,
+                modifier = modifier.clickable(
+                    interactionSource = panelInteraction,
+                    indication = null,
                     enabled = expanded,
-                    contentColor = contentColor,
-                    destructiveColor = destructiveColor,
-                    onItemClick = { item ->
-                        item.onClick()
-                        onDismissRequest()
-                    },
-                )
+                    onClick = {},
+                ),
+            ) {
+                HonorMenuContentLayer(
+                    finalWidthDp = finalWidthDp,
+                    finalHeightDp = finalHeightDp,
+                    scaleX = scaleX,
+                    scaleY = scaleY,
+                    alpha = contentAlpha,
+                ) {
+                    HonorGlassMenuRows(
+                        items = items,
+                        enabled = expanded,
+                        contentColor = contentColor,
+                        accentColor = accentColor,
+                        destructiveColor = destructiveColor,
+                        onItemClick = { item ->
+                            item.onClick()
+                            onDismissRequest()
+                        },
+                    )
+                }
             }
 
-            // 3) Captured trigger glyph: normal (unscaled) size, centered on the trigger rect,
-            // fading out while the panel opens / fading back in while it closes.
+            // 2) Captured trigger glyph: stays at the original trigger rect (unscaled), fading out
+            // while the panel opens and fading back in after 50ms while it lands back on the
+            // trigger on dismiss.
             if (anchorLocal != null && anchorFade > 0f) {
                 Box(
                     modifier = Modifier
