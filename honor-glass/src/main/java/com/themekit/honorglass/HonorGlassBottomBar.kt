@@ -51,14 +51,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.key.Key
@@ -617,41 +613,6 @@ fun HonorGlassBottomBar(
                 )
             }
 
-            // Mask coloring: a duplicate content layer clipped to the selected/follow indicator
-            // shape, tinted with the accent color so only the covered icons/labels change color.
-            // Mirrors Gallery's official indicator path clipping; drawn above the glass capsule.
-            HonorGlassAccentMask(
-                outerModifier = Modifier
-                    .zIndex(4f)
-                    .padding(horizontal = tokens.bottomBarPadding)
-                    .graphicsLayer {
-                        val progressOffset = dampedDragAnimation.value * tabWidthPx
-                        translationX = if (isLtr) progressOffset + panelOffset + glassTx else -progressOffset + panelOffset + glassTx
-                        translationY = glassTy
-                        val deformX: Float
-                        val deformY: Float
-                        if (springDragReady) {
-                            deformX = springDragScaleX
-                            deformY = springDragScaleY
-                        } else {
-                            val lag = (dampedDragAnimation.targetValue - dampedDragAnimation.value)
-                                .coerceIn(-HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT, HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT)
-                            deformX = 1f + lag * HonorGlassMotion.FOLLOW_DEFORM_X
-                            deformY = 1f - lag * HonorGlassMotion.FOLLOW_DEFORM_Y
-                        }
-                        scaleX = followScaleX.value * deformX * glassScaleX
-                        scaleY = followScaleY.value * deformY * glassScaleY
-                    },
-                tabWidthPx = tabWidthPx,
-                totalWidthPx = totalWidthPx,
-                index = dampedDragAnimation.value,
-                isLtr = isLtr,
-                accentColor = accentColor,
-                tabContentColor = tabContentColor,
-                tabScaleProvider = tabScaleProvider,
-                content = content,
-                activateTab = ::activateTab,
-            )
         }
         Row(
             Modifier
@@ -701,54 +662,74 @@ fun HonorGlassBottomBar(
                     } else Modifier
                 )
                 .then(
-                    // Remove the default-tinted content under the indicator pill; the accent
-                    // layer above repaints exactly that path (same as Gallery's official
-                    // DIFFERENCE/inside path clipping) so there is no dark ghost under blue text.
+                    // ThemeExtractor's single-layer SrcAtop mask: recolors only existing icon /
+                    // text pixels in the indicator region on the base content layer (which sits
+                    // below the native glass capsule, so the glass still refracts the tinted
+                    // icons and both before/after states share identical pixel alignment).
                     if (tabWidthPx > 0f && totalWidthPx > 0f) {
-                        Modifier.drawWithContent {
-                            val index = dampedDragAnimation.value
-                            val deformX: Float
-                            val deformY: Float
-                            if (glassActive) {
-                                if (springDragReady) {
-                                    deformX = springDragScaleX
-                                    deformY = springDragScaleY
-                                } else {
-                                    val lag = (dampedDragAnimation.targetValue - dampedDragAnimation.value)
-                                        .coerceIn(-HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT, HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT)
-                                    deformX = 1f + lag * HonorGlassMotion.FOLLOW_DEFORM_X
-                                    deformY = 1f - lag * HonorGlassMotion.FOLLOW_DEFORM_Y
+                        Modifier.honorSelectedAccentMask(
+                            accentColor = accentColor,
+                            center = {
+                                val index = dampedDragAnimation.value
+                                val insetPx = with(density) {
+                                    (tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset).toPx()
                                 }
-                            } else {
-                                deformX = 1f
-                                deformY = 1f
-                            }
-                            val scaleFactorX = if (glassActive) followScaleX.value * deformX else 1f
-                            val scaleFactorY = if (glassActive) followScaleY.value * deformY else 1f
-                            val insetPx = with(density) {
-                                (tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset).toPx()
-                            }
-                            val indicatorWidthPx = tabWidthPx + with(density) {
-                                (tokens.bottomBarItemMarginOffset * 2).toPx()
-                            }
-                            val itemHeightPx = with(density) { tokens.itemHeight.toPx() }
-                            val barHeightPx = with(density) { tokens.barHeight.toPx() }
-                            val cx = insetPx + (index + 0.5f) * tabWidthPx
-                            val cy = barHeightPx / 2f
-                            val halfW = indicatorWidthPx * scaleFactorX / 2f
-                            val halfH = itemHeightPx * scaleFactorY / 2f
-                            val path = Path().apply {
-                                addRoundRect(
-                                    RoundRect(
-                                        rect = Rect(cx - halfW, cy - halfH, cx + halfW, cy + halfH),
-                                        cornerRadius = CornerRadius(halfH, halfH),
-                                    )
+                                val targetX = insetPx + (index + 0.5f) * tabWidthPx
+                                // The base Row scales around its own center by glassScale, while
+                                // the indicator capsule scales around its own center. Back-compute
+                                // the mask center so edges never overshoot the capsule.
+                                val contentCenterX = totalWidthPx / 2f
+                                val x = if (glassActive && glassScaleX > 0.01f) {
+                                    contentCenterX + (targetX - contentCenterX) / glassScaleX
+                                } else {
+                                    targetX
+                                }
+                                Offset(x, with(density) { tokens.barHeight.toPx() } / 2f)
+                            },
+                            maskSize = {
+                                Size(
+                                    tabWidthPx + with(density) {
+                                        (tokens.bottomBarItemMarginOffset * 2).toPx()
+                                    },
+                                    with(density) { tokens.itemHeight.toPx() },
                                 )
-                            }
-                            clipPath(path, ClipOp.Difference) {
-                                this@drawWithContent.drawContent()
-                            }
-                        }
+                            },
+                            cornerRadiusPx = { with(density) { tokens.indicatorCornerRadius.toPx() } },
+                            scaleX = {
+                                if (!glassActive) {
+                                    1f
+                                } else {
+                                    val deformX = if (springDragReady) {
+                                        springDragScaleX
+                                    } else {
+                                        val lag = (dampedDragAnimation.targetValue - dampedDragAnimation.value)
+                                            .coerceIn(
+                                                -HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT,
+                                                HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT,
+                                            )
+                                        1f + lag * HonorGlassMotion.FOLLOW_DEFORM_X
+                                    }
+                                    followScaleX.value * deformX
+                                }
+                            },
+                            scaleY = {
+                                if (!glassActive) {
+                                    1f
+                                } else {
+                                    val deformY = if (springDragReady) {
+                                        springDragScaleY
+                                    } else {
+                                        val lag = (dampedDragAnimation.targetValue - dampedDragAnimation.value)
+                                            .coerceIn(
+                                                -HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT,
+                                                HonorGlassMotion.FOLLOW_DEFORM_LAG_LIMIT,
+                                            )
+                                        1f - lag * HonorGlassMotion.FOLLOW_DEFORM_Y
+                                    }
+                                    followScaleY.value * deformY
+                                }
+                            },
+                        )
                     } else Modifier
                 )
                 .height(tokens.barHeight)
@@ -854,23 +835,6 @@ fun HonorGlassBottomBar(
                         .height(tokens.itemHeight)
                         .width(indicatorWidthDp)
                 )
-                HonorGlassAccentMask(
-                    outerModifier = Modifier
-                        .padding(horizontal = tokens.bottomBarPadding)
-                        .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
-                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
-                        },
-                    tabWidthPx = tabWidthPx,
-                    totalWidthPx = totalWidthPx,
-                    index = dampedDragAnimation.value,
-                    isLtr = isLtr,
-                    accentColor = accentColor,
-                    tabContentColor = tabContentColor,
-                    tabScaleProvider = tabScaleProvider,
-                    content = content,
-                    activateTab = ::activateTab,
-                )
             } else {
                 val nonBlurOuter = Modifier
                     .padding(horizontal = tokens.bottomBarPadding)
@@ -885,86 +849,10 @@ fun HonorGlassBottomBar(
                         .height(tokens.itemHeight)
                         .width(indicatorWidthDp),
                 )
-                HonorGlassAccentMask(
-                    outerModifier = nonBlurOuter,
-                    tabWidthPx = tabWidthPx,
-                    totalWidthPx = totalWidthPx,
-                    index = dampedDragAnimation.value,
-                    isLtr = isLtr,
-                    accentColor = accentColor,
-                    tabContentColor = tabContentColor,
-                    tabScaleProvider = tabScaleProvider,
-                    content = content,
-                    activateTab = ::activateTab,
-                )
             }
         }
     }
 }
-
-/**
- * Official-style mask coloring: duplicates the tab Row under the indicator's pill clip and paints
- * it with [accentColor], aligned to the real tab slots (including bottomBarItemMarginOffset), so
- * only the icons/labels covered by the selected/follow capsule are recolored.
- */
-@Composable
-private fun HonorGlassAccentMask(
-    outerModifier: Modifier,
-    tabWidthPx: Float,
-    totalWidthPx: Float,
-    index: Float,
-    isLtr: Boolean,
-    accentColor: Color,
-    tabContentColor: Color,
-    tabScaleProvider: (Int) -> Float,
-    content: @Composable RowScope.((Int) -> Unit) -> Unit,
-    activateTab: (Int) -> Unit,
-) {
-    if (tabWidthPx <= 0f || totalWidthPx <= 0f) return
-    val density = LocalDensity.current
-    val tokens = LocalHonorGlassTokens.current
-    val pillShape = remember { CircleShape }
-    val tabWidthDp = with(density) { tabWidthPx.toDp() }
-    val indicatorWidthDp = tabWidthDp + tokens.bottomBarItemMarginOffset * 2
-    val indicatorWidthPx = tabWidthPx + with(density) { (tokens.bottomBarItemMarginOffset * 2).toPx() }
-    val innerOffsetXPx = if (isLtr) {
-        -(index * tabWidthPx)
-    } else {
-        index * tabWidthPx - (totalWidthPx - indicatorWidthPx)
-    }
-    val innerOffsetYPx = 0f
-    val totalWidthDp = with(density) { totalWidthPx.toDp() }
-    Box(
-        modifier = outerModifier
-            .clip(pillShape)
-            .height(tokens.itemHeight)
-            .width(indicatorWidthDp),
-        contentAlignment = Alignment.TopStart,
-    ) {
-        CompositionLocalProvider(
-            LocalHonorGlassTabScale provides tabScaleProvider,
-            LocalContentColor provides accentColor,
-        ) {
-            Row(
-                modifier = Modifier
-                    .clearAndSetSemantics {}
-                    .requiredWidth(totalWidthDp)
-                    .height(tokens.barHeight)
-                    .graphicsLayer {
-                        translationX = innerOffsetXPx
-                        translationY = innerOffsetYPx
-                    }
-                    .padding(
-                        horizontal = tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset,
-                        vertical = tokens.bottomBarPadding,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                content = { content(activateTab) },
-            )
-        }
-    }
-}
-
 
 /**
  * Feeds the current pointer stream into the native HnVisualEffectLayout without consuming it,
