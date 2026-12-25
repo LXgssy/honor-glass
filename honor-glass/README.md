@@ -1,0 +1,39 @@
+# honor-glass
+
+荣耀 MagicOS 11 原生流光通透（HnVisualEffectLayout / HnGlassEffect）Compose 组件库。
+底层仍复用 `honor-glass-sdk` 的透明 SDK 与自定义 Follow/Selected/Base 材质仓库。
+
+## 模块结构
+
+- `HonorGlassEngine` — 动态加载 assets 中的荣耀透明明 SDK dex 并应用材质。
+- `HonorGlassBackdrop` / `HonorGlassSurface` — 原生液态玻璃表面。
+- `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。
+- `HonorGlassSideBar` + `HonorGlassSideBarItem` — 侧边栏版本（用于 AI 随心握等场景）。
+- `HonorGlassButton` — 独立圆形玻璃按钮（搜索、恢复默认等），带原生按压/拖拽形变。
+- `HonorGlassTabBar` + `HonorGlassTab` — 顶部液态玻璃 Tab 栏。
+- `HonorGlassTheme` / `HonorGlassTokens` — 尺寸、阴影、圆角 token。
+- `HonorGlassMotion` — 与测试 App 一致的弹簧与形变参数。
+- `animation/`、`liquid/`、`modifier/` — 拖拽弹簧、交互高光、Miuix 液态镜头等内部实现。
+
+## 使用
+
+```kotlin
+HonorGlassTheme {
+    HonorGlassBottomBar(
+        selectedIndex = selected,
+        onSelected = { selected = it },
+        backdrop = backdrop,
+        tabsCount = tabs.size,
+    ) { activate -> /* HonorGlassBottomBarItem */ }
+
+    HonorGlassButton(onClick = {}, size = 48.dp) { /* icon */ }
+
+    HonorGlassTabBar(
+        tabs = listOf(HonorGlassTab("推荐"), HonorGlassTab("关注")),
+        selectedIndex = tab,
+        onSelected = { tab = it },
+    )
+}
+```
+
+`app` 模块是现有 `HonorGlassBarTest` 测试 App，直接依赖 `:honor-glass`，不再包含重复的玻璃实现。
