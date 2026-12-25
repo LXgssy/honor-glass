@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.isActive
+import kotlin.math.abs
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -60,6 +61,7 @@ fun HonorGlassButton(
     enabled: Boolean = true,
     fallbackColor: Int = 0x66FFFFFF,
     contentColor: Color = MiuixTheme.colorScheme.onSurface,
+    onInteractionActive: ((Boolean) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val tokens = LocalHonorGlassTokens.current
@@ -73,8 +75,13 @@ fun HonorGlassButton(
     var glassScaleY by remember { mutableFloatStateOf(1f) }
     var glassTx by remember { mutableFloatStateOf(0f) }
     var glassTy by remember { mutableFloatStateOf(0f) }
+    var pointerActive by remember { mutableStateOf(false) }
 
     val nativeReady = glassActive && nativeGlassView != null
+    val nativeAtRest = abs(glassScaleX - 1f) < 0.001f && abs(glassScaleY - 1f) < 0.001f &&
+        abs(glassTx) < 0.75f && abs(glassTy) < 0.75f
+    val interactionActive = pointerActive || (nativeReady && !nativeAtRest)
+    LaunchedEffect(interactionActive) { onInteractionActive?.invoke(interactionActive) }
     val clickAction = onClick
 
     LaunchedEffect(nativeGlassView, glassActive) {
@@ -182,6 +189,7 @@ fun HonorGlassButton(
                                 pass = PointerEventPass.Initial,
                             )
                             down.consume()
+                            pointerActive = true
                             val downTime = SystemClock.uptimeMillis()
                             val startX = down.position.x
                             val startY = down.position.y
@@ -223,6 +231,7 @@ fun HonorGlassButton(
                                 lastX,
                                 lastY,
                             )
+                            pointerActive = false
                             if (!moved && !canceled) clickAction()
                         }
                     },
