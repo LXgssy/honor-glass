@@ -51,6 +51,8 @@ class HonorGlassEngine(private val context: Context) {
         val interactive: Boolean,
         val followMaterial: Boolean,
         val selectedMaterial: Boolean = false,
+        val skipRenderLayer: Boolean = true,
+        val buttonAnimator: Boolean = false,
     )
 
     var lastError: String = ""
@@ -146,6 +148,8 @@ class HonorGlassEngine(private val context: Context) {
         interactive: Boolean = true,
         followMaterial: Boolean = false,
         selectedMaterial: Boolean = false,
+        skipRenderLayer: Boolean = true,
+        buttonAnimator: Boolean = false,
     ): Boolean {
         val lc = layoutClass ?: return false.also { lastError = "SDK 未加载: $lastError" }
         val ec = effectClass ?: return false
@@ -153,7 +157,8 @@ class HonorGlassEngine(private val context: Context) {
         val cached = appliedStates[view]
         if (lastError.isEmpty() && cached != null && cached.mode == mode &&
             cached.radiusPx == cornerRadiusPx && cached.interactive == interactive &&
-            cached.followMaterial == followMaterial && cached.selectedMaterial == selectedMaterial
+            cached.followMaterial == followMaterial && cached.selectedMaterial == selectedMaterial &&
+            cached.skipRenderLayer == skipRenderLayer && cached.buttonAnimator == buttonAnimator
         ) {
             return true
         }
@@ -165,7 +170,10 @@ class HonorGlassEngine(private val context: Context) {
                     cornerRadius = cornerRadiusPx
                     setStroke((1 * context.resources.displayMetrics.density).toInt(), 0x55FFFFFF)
                 }
-                appliedStates[view] = AppliedState(mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial)
+                appliedStates[view] = AppliedState(
+                    mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial,
+                    skipRenderLayer, buttonAnimator,
+                )
                 lastError = ""
                 return true
             }
@@ -180,7 +188,7 @@ class HonorGlassEngine(private val context: Context) {
             val effect = ec.getConstructor(materialTypeClass, sceneTypeClass).newInstance(material, scene)
             ec.getMethod("setInteractive", Boolean::class.javaPrimitiveType).invoke(effect, interactive)
             ec.getMethod("setFollowSystemSettings", Boolean::class.javaPrimitiveType).invoke(effect, false)
-            ec.getMethod("setSkipRenderLayer", Boolean::class.javaPrimitiveType).invoke(effect, true)
+            ec.getMethod("setSkipRenderLayer", Boolean::class.javaPrimitiveType).invoke(effect, skipRenderLayer)
             ec.getMethod("setTransparencyLevel", Float::class.javaPrimitiveType).invoke(effect, -1f)
             try {
                 val widgetName = if (followMaterial || selectedMaterial) "BIG" else "SMALL"
@@ -192,7 +200,7 @@ class HonorGlassEngine(private val context: Context) {
             } else if (selectedMaterial) {
                 configureMaterial(effect, view, selectedRepoClass!!)
             } else {
-                configureMaterial(effect, view, baseRepoClass!!)
+                configureMaterial(effect, view, baseRepoClass!!, buttonAnimator = buttonAnimator)
             }
             lc.getMethod("setVisualEffect", vec).invoke(view, effect)
             if (followMaterial) {
@@ -209,7 +217,10 @@ class HonorGlassEngine(private val context: Context) {
             } catch (t: Throwable) {
                 Log.w(TAG, "blur mode helper failed", t)
             }
-            appliedStates[view] = AppliedState(mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial)
+            appliedStates[view] = AppliedState(
+                mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial,
+                skipRenderLayer, buttonAnimator,
+            )
             lastError = ""
             Log.i(TAG, "Applied Honor glass: $matName interactive=$interactive follow=$followMaterial selected=$selectedMaterial")
             return true
@@ -226,7 +237,12 @@ class HonorGlassEngine(private val context: Context) {
      * The repo params match 我的荣耀's FollowIndicatorFrostedHighGradeParamsRepo
      * (neutral mask, minimal depth/refraction, thin rim highlight, soft shadow).
      */
-    private fun configureMaterial(effect: Any, view: View, repoClass: Class<*>) {
+    private fun configureMaterial(
+        effect: Any,
+        view: View,
+        repoClass: Class<*>,
+        buttonAnimator: Boolean = false,
+    ) {
         val baseClass = effect.javaClass.superclass ?: return
         val layoutField = baseClass.getDeclaredField("e").apply { isAccessible = true }
         layoutField.set(effect, view)
@@ -250,7 +266,13 @@ class HonorGlassEngine(private val context: Context) {
                 }
                 "c" -> {
                     val scenes = (args?.getOrNull(0) as? Int) ?: 0
-                    animatorRepoClass?.getConstructor(Int::class.javaPrimitiveType)?.newInstance(scenes)
+                    val repo = animatorRepoClass?.getConstructor(Int::class.javaPrimitiveType)
+                        ?.newInstance(scenes)
+                    // HnTransToolbar / ExpandButton use ExpandButtonAnimatorParamsRepo, which only
+                    // differs from BaseAnimatorParamsRepo by setting ScaleType.BUTTON (16dp
+                    // expansion instead of the default 3dp MICRO). Patch the default repo to match.
+                    if (repo != null && buttonAnimator) patchButtonScaling(repo)
+                    repo
                 }
                 else -> null
             }
@@ -258,6 +280,39 @@ class HonorGlassEngine(private val context: Context) {
         val withRepo = styleConfig.javaClass.methods.first { it.name == "withRepoCreator" }
         withRepo.invoke(styleConfig, proxy)
         styleConfig.javaClass.getMethod("build").invoke(styleConfig)
+    }
+
+    private fun patchButtonScaling(repo: Any) {
+        try {
+            val scalingClass = loader?.loadClass(
+                "com.hihonor.uikit.transparency.data.animator.HnScalingParams"
+            ) ?: return
+            var c: Class<*>? = repo.javaClass
+            var params: Any? = null
+            while (c != null && c != Any::class.java && params == null) {
+                for (field in c.declaredFields) {
+                    if (scalingClass.isAssignableFrom(field.type)) {
+                        field.isAccessible = true
+                        params = field.get(repo)
+                        break
+                    }
+                }
+                c = c.superclass
+            }
+            if (params == null) {
+                Log.w(TAG, "button animator repo has no HnScalingParams field")
+                return
+            }
+            val scaleTypeClass = loader!!.loadClass(
+                "com.hihonor.uikit.transparency.data.animator.HnScalingParams\$ScaleType"
+            )
+            val button = scaleTypeClass.enumConstants?.firstOrNull {
+                (it as? Enum<*>)?.name == "BUTTON"
+            } ?: return
+            scalingClass.getMethod("d", scaleTypeClass).invoke(params, button)
+        } catch (t: Throwable) {
+            Log.w(TAG, "patch button scaling failed", t)
+        }
     }
 
     /**
