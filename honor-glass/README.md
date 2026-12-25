@@ -87,11 +87,12 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 
 `app` 模块是现有 `HonorGlassBarTest` 测试 App，直接依赖 `:honor-glass`，不再包含重复的玻璃实现。
 
-## 工程化 / 接入（1.0.1）
+## 工程化 / 接入（1.0.2）
 
 ### 1. dex 源码构建
 - `sdk-src/repos/com/themekit/honorglasstest/`：`BaseBarGlassRepo.java`、`FollowGlassRepo.java`、`SelectedGlassRepo.java` 三个材质仓库源码。
-- `sdk-src/stubs/`：编译期最小 stub（`k5.*`、`androidx.core.graphics.*`、`BaseHighGradeMaterialRepo`），只用于 `javac`，不会打进 AAR。
+- `sdk-src/stubs/`：编译期最小 stub（`k5.*`、`androidx.core.graphics.*`、`BaseHighGradeMaterialRepo`），只用于编译 repo dex。
+- `src/main/java/androidx/core/graphics/{d0,f0,g,i,q,s}.java`：荣耀透明明 SDK dex 运行时需要的 BlendMode 兼容类（与旧 `honor-glass-sdk` AAR 一致），会打进 AAR 并由 consumer rules keep。
 - Gradle 任务 `:honor-glass:buildHonorRepoDex`（`preBuild` 自动依赖）：`javac` 编译 stub + 仓库源码 → SDK `build-tools/37.0.0/d8 --min-api 33` → 生成 `build/generated/honorRepoAssets/honor_follow_repo.dex` 与 `honor_selected_repo.dex`，自动并入 AAR assets。
 - `src/main/assets/honor_transparency.dex` 仍是厂商提取的底层透明明 SDK blob（无公开可编译源码）。
 - 没有 `ANDROID_HOME` 时会读取 `local.properties` 的 `sdk.dir`，再回退 `~/android-sdk`。
@@ -102,14 +103,14 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk \
   ./gradlew :honor-glass:publish --offline
 ```
-- 坐标：`com.themekit:honor-glass:1.0.1`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
+- 坐标：`com.themekit:honor-glass:1.0.2`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
 - 离线环境跳过 `extractReleaseAnnotations`（缺少 lint-gradle 缓存），由 `stubHonorReleaseAnnotations` 生成空 typedefs 供 `syncReleaseLibJars` 使用；不发布 javadoc jar（避免依赖 dokka 下载）。
 - 使用方：
 ```kotlin
 // settings.gradle.kts dependencyResolutionManagement.repositories
 maven { url = uri(rootProject.layout.projectDirectory.dir("maven-repo")) }
 // app/build.gradle.kts
-implementation("com.themekit:honor-glass:1.0.1") {
+implementation("com.themekit:honor-glass:1.0.2") {
     exclude(group = "top.yukonga.miuix.kmp") // 使用方已有 Miuix 版本时
 }
 ```
