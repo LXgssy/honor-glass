@@ -34,6 +34,7 @@ fun HonorGlassBackdrop(
     selectedMaterial: Boolean = false,
     skipRenderLayer: Boolean = true,
     buttonAnimator: Boolean = false,
+    searchAnimator: Boolean = false,
     fallbackColor: Int = 0xCC1B1F2A.toInt(),
     onNativeViewReady: (View?) -> Unit = {},
 ) {
@@ -66,7 +67,7 @@ fun HonorGlassBackdrop(
         update = { v ->
             applied = engine.apply(
                 v, mode, radiusPx, interactive, followMaterial, selectedMaterial,
-                skipRenderLayer, buttonAnimator,
+                skipRenderLayer, buttonAnimator, searchAnimator,
             )
             if (!applied) {
                 v.background = GradientDrawable().apply {
