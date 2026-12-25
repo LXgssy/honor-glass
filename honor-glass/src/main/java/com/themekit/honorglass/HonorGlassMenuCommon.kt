@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,12 +73,13 @@ internal val HonorMenuMaxHeight = 500.dp
 internal const val HONOR_MENU_ENTER_DELAY_MS = 50L
 
 /** Surface colors from Calendar's `hnnormal_popup_window_background` (#e6f7f7f7 / #e6404040). */
-internal val HonorMenuLightSurface = Color(0xE6F7F7F7)
-internal val HonorMenuDarkSurface = Color(0xE6404040)
-
 /**
- * Official Calendar popup/panel surface: 90% translucent adaptive rounded surface with a soft
- * elevation shadow and a fine top highlight, sized/radius-updated per frame by the spring menus.
+ * Official Contacts popup surface: `HnNormalPopupWindow` calls
+ * `setViewStyleWithScenes(StyleType.FROSTED_GLASS_TRANSPARENCY, General | Immersive)`, so the
+ * whole popup background is Honor's native frosted glass (real backdrop blur + adaptive frost,
+ * 30dp radius, native outer shadow), not a solid `#E6F7F7F7` rectangle. The panel is laid out at
+ * the animated bounds and corner radius every frame; `HonorGlassEngine` keeps the applied
+ * HnGlassEffect and only updates the native radius while the spring morphs the shape.
  */
 @Composable
 internal fun HonorMenuSurface(
@@ -94,30 +97,47 @@ internal fun HonorMenuSurface(
     val widthDp = with(density) { widthPx.coerceAtLeast(1f).toDp() }
     val heightDp = with(density) { heightPx.coerceAtLeast(1f).toDp() }
     val radiusDp = with(density) { cornerRadiusPx.coerceAtLeast(0f).toDp() }
+    val radiusF = radiusDp.value.coerceAtLeast(0f)
     val shape = RoundedCornerShape(radiusDp)
+    var nativeReady by remember { mutableStateOf(false) }
+    val fallback = if (dark) 0xCC404040.toInt() else 0xCCF7F7F7.toInt()
     Box(
         modifier = modifier
             .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
             .size(widthDp, heightDp)
-            .dropShadow(
-                shape = shape,
-                shadow = Shadow(
-                    radius = 10.dp,
-                    color = Color.Black,
-                    alpha = if (dark) 0.24f else 0.12f,
-                ),
+            .then(
+                if (!nativeReady) {
+                    Modifier.dropShadow(
+                        shape = shape,
+                        shadow = Shadow(
+                            radius = 12.dp,
+                            color = Color.Black,
+                            alpha = if (dark) 0.24f else 0.14f,
+                        ),
+                    )
+                } else Modifier
             )
-            .graphicsLayer { this.alpha = alpha }
-            .background(if (dark) HonorMenuDarkSurface else HonorMenuLightSurface, shape)
-            .border(
-                width = 0.6.dp,
-                color = Color.White.copy(alpha = if (dark) 0.14f else 0.65f),
-                shape = shape,
-            )
-            .clip(shape),
+            .graphicsLayer { this.alpha = alpha },
         contentAlignment = Alignment.TopStart,
-        content = content,
-    )
+    ) {
+        HonorGlassBackdrop(
+            mode = HonorGlassEngine.MODE_FROSTED,
+            modifier = Modifier.matchParentSize(),
+            cornerRadiusDp = radiusF,
+            interactive = false,
+            skipRenderLayer = false,
+            useDefaultRepo = true,
+            fallbackColor = fallback,
+            onNativeViewReady = { nativeReady = it != null },
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(shape),
+            contentAlignment = Alignment.TopStart,
+            content = content,
+        )
+    }
 }
 
 /** Exact Calendar menu width: min 200dp, otherwise wrap content with icon / trailing slots. */
