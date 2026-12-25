@@ -10,6 +10,14 @@
 -keep class com.themekit.honorglass.HonorSpringDrag$* { *; }
 
 # Keep the public API surface referenced from other modules / LSPosed entry points.
+# Runtime BlendMode helpers referenced from the embedded Honor SDK / material repo dex.
+-keep class androidx.core.graphics.d0 { *; }
+-keep class androidx.core.graphics.f0 { *; }
+-keep class androidx.core.graphics.g { *; }
+-keep class androidx.core.graphics.i { *; }
+-keep class androidx.core.graphics.q { *; }
+-keep class androidx.core.graphics.s { *; }
+
 -keep class com.themekit.honorglass.HonorGlassTokens { *; }
 -keep class com.themekit.honorglass.HonorGlassTokens$* { *; }
 -keep class com.themekit.honorglass.HonorGlassMenuItem { *; }
