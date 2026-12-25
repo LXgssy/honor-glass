@@ -364,6 +364,7 @@ private fun HonorDemoPage(
     var showGlassMenu by remember { mutableStateOf(false) }
     var overlayAction by remember { mutableStateOf("") }
     val glassMenuAnchor = rememberHonorGlassMenuAnchorState()
+    var mergeSelectedIndex by remember { mutableIntStateOf(0) }
 
     LazyColumn(
         state = listState,
@@ -666,7 +667,7 @@ private fun HonorDemoPage(
                     .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
                 Text(
-                    text = "组件库 · 玻璃菜单（一周开始日）/ 三点一镜到底菜单",
+                    text = "组件库 · 玻璃菜单（通话记录合并）/ 三点一镜到底菜单",
                     color = cs.onSurface,
                     fontSize = 14.sp,
                 )
@@ -679,21 +680,21 @@ private fun HonorDemoPage(
                     Spacer(Modifier.weight(1f))
                     Box {
                         DemoOverlayTrigger(
-                            text = "玻璃菜单 · 一周开始日",
+                            text = "玻璃菜单 · 通话记录合并",
                             modifier = Modifier.honorGlassMenuAnchor(glassMenuAnchor),
                         ) { showGlassMenu = true }
                         HonorGlassMenu(
                             expanded = showGlassMenu,
                             onDismissRequest = { showGlassMenu = false },
                             anchorState = glassMenuAnchor,
-                            items = listOf(
-                                "区域默认", "星期日", "星期一", "星期二",
-                                "星期三", "星期四", "星期五", "星期六",
-                            ).mapIndexed { index, label ->
+                            items = listOf("按时间", "按联系人").mapIndexed { index, label ->
                                 HonorGlassMenuItem(
                                     text = label,
-                                    checked = index == 2,
-                                    onClick = { overlayAction = "一周开始日：$label" },
+                                    checked = index == mergeSelectedIndex,
+                                    onClick = {
+                                        mergeSelectedIndex = index
+                                        overlayAction = "通话记录合并：$label"
+                                    },
                                 )
                             },
                         )
@@ -706,7 +707,7 @@ private fun HonorDemoPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "三点一镜到底菜单 · 日历主页右上角",
+                        text = "三点一镜到底菜单 · 联系人右上角",
                         color = cs.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f),
