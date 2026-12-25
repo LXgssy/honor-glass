@@ -97,15 +97,32 @@ fun HonorGlassTabBar(
     height: Dp = 36.dp,
     tabContentColor: Color = MiuixTheme.colorScheme.onSurface,
     surfaceContainer: Color = MiuixTheme.colorScheme.surfaceContainer,
+    /** Indices that render as action slots and can never own the selection capsule (e.g. "More"). */
+    nonSelectableIndices: Set<Int> = emptySet(),
+    /** Override the material brightness (e.g. injected dark video chrome over a light system theme). */
+    useDarkMaterial: Boolean = isSystemInDarkTheme(),
 ) {
     if (tabs.isEmpty()) return
-    val isInDark = isSystemInDarkTheme()
+    val tabsCount = tabs.size
+    val isInDark = useDarkMaterial
+    val nonSelectable = remember(nonSelectableIndices) { nonSelectableIndices.toSet() }
+    fun isSelectable(index: Int) = index !in nonSelectable
+    fun nearestSelectable(raw: Int): Int {
+        val clamped = raw.coerceIn(0, tabsCount - 1)
+        if (isSelectable(clamped)) return clamped
+        for (distance in 1..tabsCount) {
+            val left = clamped - distance
+            if (left >= 0 && isSelectable(left)) return left
+            val right = clamped + distance
+            if (right < tabsCount && isSelectable(right)) return right
+        }
+        return clamped
+    }
     val tokens = LocalHonorGlassTokens.current
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val view = LocalView.current
     val animationScope = rememberCoroutineScope()
-    val tabsCount = tabs.size
 
     val glassActive = glassMode == HonorGlassEngine.MODE_LIQUID ||
         glassMode == HonorGlassEngine.MODE_FROSTED
@@ -193,7 +210,8 @@ fun HonorGlassTabBar(
     }
 
     var lastHapticIndex by remember { mutableIntStateOf(-1) }
-    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr, glassActive) {
+    var pressedNonSelectable by remember { mutableIntStateOf(-1) }
+    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr, glassActive, nonSelectable) {
         DampedDragAnimation(
             animationScope = animationScope,
             initialValue = selectedIndex.coerceIn(0, tabsCount - 1).toFloat(),
@@ -205,27 +223,48 @@ fun HonorGlassTabBar(
             canDrag = { offset -> offset.x in 0f..totalWidthPx },
             onDragStarted = { position ->
                 val touchedIndex = indexAt(position.x)
-                lastHapticIndex = touchedIndex
-                if (glassActive) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (isSelectable(touchedIndex)) {
+                    pressedNonSelectable = -1
+                    lastHapticIndex = touchedIndex
+                    if (glassActive) {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
+                    updateValue(touchedIndex.toFloat())
+                } else {
+                    // Action slot (e.g. "More"): do not move the selection capsule onto it.
+                    pressedNonSelectable = touchedIndex
+                    lastHapticIndex = -1
+                    updateValue(currentIndex.toFloat())
                 }
-                updateValue(touchedIndex.toFloat())
             },
             onDragStopped = {
-                val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
-                if (currentIndex != targetIndex) {
-                    currentIndex = targetIndex
-                    onSelectedUpdated(targetIndex)
+                val actionSlot = pressedNonSelectable
+                pressedNonSelectable = -1
+                if (actionSlot >= 0) {
+                    onSelectedUpdated(actionSlot)
+                    lastHapticIndex = -1
+                    updateValue(currentIndex.toFloat())
+                } else {
+                    val targetIndex = nearestSelectable(targetValue.roundToInt())
+                    if (currentIndex != targetIndex) {
+                        currentIndex = targetIndex
+                        onSelectedUpdated(targetIndex)
+                    }
+                    lastHapticIndex = -1
+                    updateValue(targetIndex.toFloat())
                 }
-                lastHapticIndex = -1
-                updateValue(targetIndex.toFloat())
             },
             onDragCancelled = {
+                pressedNonSelectable = -1
                 lastHapticIndex = -1
                 updateValue(currentIndex.toFloat())
             },
             onDrag = { _, dragAmount ->
                 if (slotWidthPx > 0f && dragAmount.x != 0f) {
+                    if (pressedNonSelectable >= 0) {
+                        pressedNonSelectable = -1
+                        updateValue(currentIndex.toFloat())
+                    }
                     val dragStep = slotWidthPx + gapPx
                     val newTarget = (
                         targetValue + dragAmount.x / dragStep * if (isLtr) 1f else -1f
@@ -234,7 +273,7 @@ fun HonorGlassTabBar(
                     if (glassActive) {
                         springDragHelper?.setMoveVelocityFactor(HonorGlassMotion.FOLLOW_DRAG_VELOCITY_FACTOR)
                         val hoveredIndex = newTarget.roundToInt().coerceIn(0, tabsCount - 1)
-                        if (hoveredIndex != lastHapticIndex) {
+                        if (hoveredIndex != lastHapticIndex && isSelectable(hoveredIndex)) {
                             lastHapticIndex = hoveredIndex
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         }
@@ -335,7 +374,7 @@ fun HonorGlassTabBar(
     }
 
     LaunchedEffect(selectedIndex) {
-        val target = selectedIndex.coerceIn(0, tabsCount - 1)
+        val target = nearestSelectable(selectedIndex)
         if (currentIndex != target) {
             currentIndex = target
             dampedDragAnimation.animateToValue(target.toFloat())
@@ -344,6 +383,7 @@ fun HonorGlassTabBar(
 
     fun tabScale(index: Int): Float {
         if (!glassActive || slotWidthPx <= 0f) return 1f
+        if (!isSelectable(index)) return 1f
         val alpha = followAlpha.value.coerceIn(0f, 1f)
         if (alpha <= 0f) return 1f
         val followCenter = insetPx + (dampedDragAnimation.value + 0.5f) * stepPx
@@ -511,7 +551,7 @@ fun HonorGlassTabBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEachIndexed { index, tab ->
-                val selected = index == currentIndex
+                val selected = index == currentIndex && isSelectable(index)
                 Row(
                     modifier = Modifier
                         .weight(1f)
