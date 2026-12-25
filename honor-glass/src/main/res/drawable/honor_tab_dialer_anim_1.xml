@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:ordering="together">
+    <objectAnimator android:duration="107" android:startOffset="0" android:valueFrom="0" android:valueTo="-15" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_0"/>
+    <objectAnimator android:duration="124" android:startOffset="107" android:valueFrom="-15" android:valueTo="9" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_1"/>
+    <objectAnimator android:duration="142" android:startOffset="231" android:valueFrom="9" android:valueTo="-5.516" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_2"/>
+    <objectAnimator android:duration="160" android:startOffset="373" android:valueFrom="-5.516" android:valueTo="3" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_3"/>
+    <objectAnimator android:duration="142" android:startOffset="533" android:valueFrom="3" android:valueTo="-2" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_4"/>
+    <objectAnimator android:duration="124" android:startOffset="676" android:valueFrom="-2" android:valueTo="0" android:valueType="floatType" android:propertyName="rotation" android:interpolator="@drawable/honor_tab_interp_dialer_1_5"/>
+</set>
