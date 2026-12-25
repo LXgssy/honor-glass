@@ -16,10 +16,10 @@
 - `HonorGlassInput` — 荣耀「信息」App 页面顶部同款液态玻璃输入框（38dp 胶囊、18dp 荣耀搜索/清空图标、14sp 文字、14sp 占位符、聚焦/清空/IME 搜索）。交互与信息 App 的 `HwSearchView`（`StylableLayout` / `search_plate`）一致：`HnVisualEffectLayout` 原生交互 + `SearchViewAnimatorParamsRepo`（MICRO 3dp 按压缩放、微位移、超界形变、发光、松手弹簧回弹、原生外阴影跟随移动形变），按压反馈为原生高光/发光（官方搜索条按下只会轻微变亮，没有变暗遮罩）；拖动超过 touchSlop 后消费 move 阻止外层列表滚动，文字/图标层逐帧镜像原生缩放位移与阴影保持贴合。
 - `HonorGlassTabBar` + `HonorGlassTab` — 荣耀钱包卡包页同款顶部液态玻璃分段 Tab 栏（36dp 全圆角容器、14sp 文字、按压/拖拽弹出 8dp 原生跟随胶囊并带弹簧拉扯形变）。
 - `HonorGlassIcons.kt` — 荣耀官方图标字形（`HonorGlassGlyph`：Search / Close / Dialer / Contacts / Favorites，静态绘图）与底栏官方 Tab 图标（`HonorGlassTabGlyph` + `HonorGlassTabIcon`）：未选中使用官方静态向量，选中时加载从荣耀「联系人」APK 提取的官方 `AnimatedVectorDrawable` 播放选中动画（电话听筒摆动、联系人缩放/位移、收藏 Star 弹跳，带官方 20 段 pathInterpolator）。`HonorGlassInput` 的搜索/清空图标已换成官方 `honor_glyph_search` / `honor_glyph_close`。
-- `HonorGlassDialog` — 荣耀液态玻璃居中弹窗（全屏 42% 遮罩 + 28dp 圆角玻璃面板、原生外阴影、0.92→1 spring 缩放/淡入、取消/确定按钮；点遮罩/返回关闭，面板防穿透）。
-- `HonorGlassBottomSheet` — 荣耀液态玻璃底部弹窗（全屏遮罩 + 底部浮动 28dp 圆角玻璃面板、12dp 左右/底部边距 + 导航栏 inset、拖动把手、56dp 上滑 spring 淡入）。
-- `HonorGlassMenu` + `HonorGlassMenuItem` — 荣耀液态玻璃锚定菜单（`honorGlassMenuAnchor(anchorState)` 标记触发控件；默认下方右对齐、空间不足翻到上方、8dp 屏幕边距；44dp 行高、支持前置图标与 destructive 红色项）。
-- `HonorGlassOverlayHost` — 屏内覆盖层宿主（**必须包在页面根部**）。荣耀原生玻璃只能在同窗口采样背后像素，Android Dialog/Popup 独立窗口会导致玻璃失效，因此 `HonorGlassDialog` / `HonorGlassBottomSheet` / `HonorGlassMenu` 全部通过此宿主在同一窗口内叠在页面之上渲染，实现真正的原生模糊与折射。
+- `HonorGlassBottomSheet` — 荣耀液态玻璃底部弹窗。弹出曲线对齐日历「默认提醒时间」的官方底部弹窗：遮罩先淡入（220ms），面板延迟 140ms 后从下方 110dp 以 scaleX 0.83 / scaleY 0.80 弹起（宽度/高度/位移分别使用荣耀弹窗 spring，带过冲回弹），关闭反向回收。原生玻璃面板按每帧真实尺寸和圆角重新布局，玻璃折射与外阴影会随形变一起拉伸回弹。12dp 左右边距 + 底部导航栏 inset、28dp 圆角、拖动把手。
+- `HonorGlassMenu` + `HonorGlassMenuItem` — 荣耀液态玻璃跟随菜单（日历设置「一周开始日」同款）。动效直接取自系统框架 `HnPopupWindowOneShotAnimHelper` 的 follow-menu 弹簧组：面板中心用 WINDOW_X/Y 弹簧从锚点中心移到菜单位置；背景宽高从锚点 36dp 角块（锚点小于 36dp 时取整个锚点）用 BG_WIDTH/HEIGHT 弹簧展开（延迟 50ms）；圆角从 18dp 弹簧到 30dp；背景 alpha 用 ANCHOR critical spring，内容 alpha 用 CONTENT critical spring（延迟 50ms）。玻璃面板每帧按动画尺寸与圆角真实布局，原生折射与外阴影随弹簧拉伸回弹；关闭使用框架 exit 弹簧反向收回锚点。支持下方右对齐、空间不足翻到上方、8dp 屏幕边距；44dp 行高、20×2dp 纵向内边距、支持前置图标与 destructive 红色项。
+- `HonorGlassOneShotMenu` — 荣耀 MagicOS「一镜到底」三点溢出菜单（日历主页右上角同款）：组件自绘圆形玻璃触发按钮（`buttonContent` 传三竖点等图标），点击后玻璃表面从触发按钮的精确矩形/圆形圆角（`buttonSize/2`）连续弹簧形变到菜单面板（默认右对齐触发按钮、优先顶部对齐向下展开，空间不足则底部对齐向上展开），圆角弹簧到 30dp，按钮图标淡出、菜单内容延迟 50ms 淡入；关闭时弹簧缩回触发按钮并把图标淡回，然后才显示原按钮，全程无割裂。同样使用框架的 WINDOW_X/Y、BG_WIDTH/HEIGHT、ANCHOR、CONTENT 进入/退出弹簧。
+- `HonorGlassOverlayHost` — 屏内覆盖层宿主（**必须包在页面根部**）。荣耀原生玻璃只能在同窗口采样背后像素，Android Dialog/Popup 独立窗口会导致玻璃失效，因此 `HonorGlassBottomSheet` / `HonorGlassMenu` / `HonorGlassOneShotMenu` 全部通过此宿主在同一窗口内叠在页面之上渲染，实现真正的原生模糊与折射。
 - `HonorGlassTheme` / `HonorGlassTokens` — 尺寸、阴影、圆角 token。
 - `HonorGlassMotion` — 与测试 App 一致的弹簧与形变参数。
 - `animation/`、`liquid/`、`modifier/` — 拖拽弹簧、交互高光、Miuix 液态镜头等内部实现。
@@ -55,8 +55,7 @@ HonorGlassOverlayHost {          // 放在页面根部，玻璃弹窗/底部弹�
         // 官方底栏图标：选中播放官方 AVD 动画
         HonorGlassTabIcon(HonorGlassTabGlyph.Dialer, selected = true, tint = Color.Black)
 
-        // 玻璃弹窗 / 底部弹窗
-        HonorGlassDialog(visible = showDialog, onDismissRequest = { showDialog = false }, title = "标题", text = "内容")
+        // 玻璃底部弹窗
         HonorGlassBottomSheet(visible = showSheet, onDismissRequest = { showSheet = false }, title = "标题") {
             Text("内容")
         }
@@ -74,6 +73,13 @@ HonorGlassOverlayHost {          // 放在页面根部，玻璃弹窗/底部弹�
                 anchorState = menuAnchor,
                 items = listOf(HonorGlassMenuItem("复制", onClick = { /* ... */ })),
             )
+        }
+
+        // 一镜到底三点菜单（组件自带圆形玻璃触发按钮）
+        HonorGlassOneShotMenu(
+            items = listOf(HonorGlassMenuItem("设置", onClick = { /* ... */ })),
+        ) {
+            // 三竖点图标
         }
     }
 }
