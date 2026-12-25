@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:ordering="together">
+    <objectAnimator android:duration="167" android:startOffset="0" android:valueFrom="4" android:valueTo="3.2" android:valueType="floatType" android:propertyName="scaleX" android:interpolator="@drawable/honor_tab_interp_list_2_0"/>
+    <objectAnimator android:duration="167" android:startOffset="0" android:valueFrom="4" android:valueTo="3.2" android:valueType="floatType" android:propertyName="scaleY" android:interpolator="@drawable/honor_tab_interp_list_2_1"/>
+    <objectAnimator android:duration="283" android:startOffset="167" android:valueFrom="3.2" android:valueTo="4.16" android:valueType="floatType" android:propertyName="scaleX" android:interpolator="@drawable/honor_tab_interp_list_2_2"/>
+    <objectAnimator android:duration="283" android:startOffset="167" android:valueFrom="3.2" android:valueTo="4.16" android:valueType="floatType" android:propertyName="scaleY" android:interpolator="@drawable/honor_tab_interp_list_2_3"/>
+    <objectAnimator android:duration="367" android:startOffset="450" android:valueFrom="4.16" android:valueTo="4" android:valueType="floatType" android:propertyName="scaleX" android:interpolator="@drawable/honor_tab_interp_list_2_4"/>
+    <objectAnimator android:duration="367" android:startOffset="450" android:valueFrom="4.16" android:valueTo="4" android:valueType="floatType" android:propertyName="scaleY" android:interpolator="@drawable/honor_tab_interp_list_2_5"/>
+</set>
