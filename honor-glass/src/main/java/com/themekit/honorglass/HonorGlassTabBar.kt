@@ -398,7 +398,7 @@ fun HonorGlassTabBar(
                     .zIndex(0f)
                     .graphicsLayer {
                         translationX = insetPx + dampedDragAnimation.value * stepPx + glassTx
-                        translationY = insetPx + glassTy
+                        translationY = glassTy
                         val deformX = if (springDragReady) springDragScaleX else 1f
                         val deformY = if (springDragReady) springDragScaleY else 1f
                         scaleX = followScaleX.value * deformX * glassScaleX
@@ -438,7 +438,7 @@ fun HonorGlassTabBar(
                         .zIndex(3f)
                         .graphicsLayer {
                             translationX = insetPx + dampedDragAnimation.value * stepPx + glassTx
-                            translationY = insetPx + glassTy
+                            translationY = glassTy
                             val deformX: Float
                             val deformY: Float
                             if (springDragReady) {
