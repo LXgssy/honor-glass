@@ -257,6 +257,36 @@ private fun HonorGlassTestScreen() {
                 }
             }
         } else {
+            // 原来的单独底栏，放在组合控件上方（垂直位置上方，不是 z 轴层级上方）
+            HonorGlassBottomBar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 18.dp, end = 18.dp, bottom = bottomPadding + 64.dp)
+                    .fillMaxWidth(),
+                selectedIndex = selectedIndex,
+                onSelected = { selectedIndex = it },
+                backdrop = pageBackdrop,
+                tabsCount = demoTabs.size,
+                isBlurEnabled = isRuntimeShaderSupported(),
+                glassMode = glassMode,
+            ) { activateTab ->
+                demoTabs.forEachIndexed { index, tab ->
+                    HonorGlassBottomBarItem(
+                        selected = selectedIndex == index,
+                        onClick = { activateTab(index) },
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp),
+                        index = index,
+                    ) {
+                        Image(
+                            painter = rememberVectorPainter(tab.icon),
+                            contentDescription = tab.label,
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = ColorFilter.tint(LocalContentColor.current),
+                        )
+                        Text(text = tab.label, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1)
+                    }
+                }
+            }
             HonorGlassBottomBarWithAction(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -322,7 +352,7 @@ private fun HonorDemoPage(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = bottomPadding + 110.dp),
+        contentPadding = PaddingValues(bottom = bottomPadding + if (gripEnabled) 110.dp else 180.dp),
     ) {
         item {
             Column(
