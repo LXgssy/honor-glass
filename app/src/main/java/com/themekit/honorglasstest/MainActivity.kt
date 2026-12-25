@@ -64,6 +64,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import top.yukonga.miuix.kmp.basic.Text
 import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
+import com.themekit.honorglass.HonorGlassBottomBarWithAction
 import com.themekit.honorglass.HonorGlassButton
 import com.themekit.honorglass.HonorGlassCard
 import com.themekit.honorglass.HonorGlassContainer
@@ -256,7 +257,7 @@ private fun HonorGlassTestScreen() {
                 }
             }
         } else {
-            HonorGlassBottomBar(
+            HonorGlassBottomBarWithAction(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(start = 18.dp, end = 18.dp, bottom = bottomPadding)
@@ -266,6 +267,15 @@ private fun HonorGlassTestScreen() {
                 onSelected = { selectedIndex = it },
                 backdrop = pageBackdrop,
                 tabsCount = demoTabs.size,
+                onActionClick = { selectedIndex = 1 },
+                actionContent = {
+                    Image(
+                        painter = rememberVectorPainter(Icons.Rounded.Search),
+                        contentDescription = "搜索",
+                        modifier = Modifier.size(24.dp),
+                        colorFilter = ColorFilter.tint(LocalContentColor.current),
+                    )
+                },
                 isBlurEnabled = isRuntimeShaderSupported(),
                 glassMode = glassMode,
             ) { activateTab ->
@@ -273,7 +283,7 @@ private fun HonorGlassTestScreen() {
                     HonorGlassBottomBarItem(
                         selected = selectedIndex == index,
                         onClick = { activateTab(index) },
-                        modifier = Modifier.defaultMinSize(minWidth = 76.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp),
                         index = index,
                     ) {
                         Image(
