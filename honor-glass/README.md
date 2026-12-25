@@ -87,7 +87,7 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 
 `app` 模块是现有 `HonorGlassBarTest` 测试 App，直接依赖 `:honor-glass`，不再包含重复的玻璃实现。
 
-## 工程化 / 接入（1.0.7）
+## 工程化 / 接入（1.0.8）
 
 ### 1. dex 源码构建
 - `sdk-src/repos/com/themekit/honorglasstest/`：`BaseBarGlassRepo.java`、`FollowGlassRepo.java`、`SelectedGlassRepo.java` 三个材质仓库源码。
@@ -103,14 +103,14 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk \
   ./gradlew :honor-glass:publish --offline
 ```
-- 坐标：`com.themekit:honor-glass:1.0.7`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
+- 坐标：`com.themekit:honor-glass:1.0.8`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
 - 离线环境跳过 `extractReleaseAnnotations`（缺少 lint-gradle 缓存），由 `stubHonorReleaseAnnotations` 生成空 typedefs 供 `syncReleaseLibJars` 使用；不发布 javadoc jar（避免依赖 dokka 下载）。
 - 使用方：
 ```kotlin
 // settings.gradle.kts dependencyResolutionManagement.repositories
 maven { url = uri(rootProject.layout.projectDirectory.dir("maven-repo")) }
 // app/build.gradle.kts
-implementation("com.themekit:honor-glass:1.0.7") {
+implementation("com.themekit:honor-glass:1.0.8") {
     exclude(group = "top.yukonga.miuix.kmp") // 使用方已有 Miuix 版本时
 }
 ```
@@ -149,3 +149,5 @@ engine.setColorModeListener(glass) { dark -> /* 原生取色回调 */ }
 - 1.0.6：`HonorGlassBottomBar` 移除 Miuix 0.9.5 专有的 `EdgeStroke` 依赖，兼容 LiquidTab 使用的 Miuix 0.9.3 运行时。
 
 - 1.0.7：`HonorGlassBottomBar` 的原生液态玻璃路径不再调用 Miuix 0.9.5 的 `rememberLayerBackdrop`（仅非玻璃回退路径调用），修复在 Miuix 0.9.3 使用方（LiquidTab）中的 `NoSuchMethodError`。
+
+- 1.0.8：原生玻璃路径不再构造 `CombinedBackdrop`（其 `Backdrop.drawBackdrop` 签名在 Miuix 0.9.3/0.9.5 间不同），仅在 Miuix 回退路径使用；修复 LiquidTab 0.9.3 运行时崩溃。
