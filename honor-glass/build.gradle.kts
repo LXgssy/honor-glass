@@ -22,7 +22,7 @@ plugins {
 }
 
 group = "com.themekit"
-version = "1.0.8"
+version = "1.0.9"
 
 val generatedHonorRepoAssets = layout.buildDirectory.dir("generated/honorRepoAssets")
 val honorStubClasses = layout.buildDirectory.dir("honor-sdk/stub-classes")
