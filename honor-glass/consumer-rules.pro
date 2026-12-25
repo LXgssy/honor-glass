@@ -18,6 +18,11 @@
 -keep class androidx.core.graphics.q { *; }
 -keep class androidx.core.graphics.s { *; }
 
+# The Honor transparency SDK dex (loaded dynamically via DexClassLoader) uses
+# androidx.dynamicanimation.animation.FloatPropertyCompat and friends; R8 cannot see
+# those references from asset dex, so keep the whole small animation package.
+-keep class androidx.dynamicanimation.animation.** { *; }
+
 -keep class com.themekit.honorglass.HonorGlassTokens { *; }
 -keep class com.themekit.honorglass.HonorGlassTokens$* { *; }
 -keep class com.themekit.honorglass.HonorGlassMenuItem { *; }
