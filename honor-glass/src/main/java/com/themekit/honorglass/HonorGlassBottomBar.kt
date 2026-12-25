@@ -97,11 +97,6 @@ import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.material.EdgeLightSource
-import top.yukonga.miuix.kmp.material.EdgePeak
-import top.yukonga.miuix.kmp.material.EdgeStroke
-import top.yukonga.miuix.kmp.material.drawEdgeStroke
-import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
@@ -114,51 +109,8 @@ import kotlin.math.sin
 
 val LocalHonorGlassTabScale = staticCompositionLocalOf<(Int) -> Float> { { 1f } }
 
-private val iosIndicatorSpecular = EdgeStroke(
-    width = 1.dp,
-    bevel = 2.dp,
-    color = Color.White.copy(alpha = 0.12f),
-    primary = EdgeLightSource(0.5f, -0.3f, -0.05f),
-    secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, intensity = 0.4f),
-    peak = EdgePeak.Dual,
-)
-
-// The reference point used by the EdgeStroke shader.
-private const val LIGHT_REF_X = 0.5f
-private const val LIGHT_REF_Y = 0.7f
-private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
-private const val GRAVITY_ANGLE_STEP_RAD = (3.0 * PI / 180.0).toFloat()
-
-/** Tracks gravity for the rim's primary light with a clockwise offset. */
-@Composable
-private fun rememberQuantizedGravityAngle(): State<Float> {
-    val tiltState = rememberDeviceTilt()
-    return remember(tiltState) {
-        derivedStateOf {
-            val tilt = tiltState.value
-            val magnitudeSquared = tilt.gravityX * tilt.gravityX + tilt.gravityY * tilt.gravityY
-            if (magnitudeSquared > GRAVITY_DIR_THRESHOLD_SQ) {
-                (atan2(tilt.gravityY, tilt.gravityX) / GRAVITY_ANGLE_STEP_RAD).roundToInt() * GRAVITY_ANGLE_STEP_RAD
-            } else {
-                (-PI / 2).toFloat()
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberGravityRotatedHighlight(
-    base: EdgeStroke = iosIndicatorSpecular,
-    extraDegrees: Float = 0f,
-): State<EdgeStroke> {
-    val angle = rememberQuantizedGravityAngle()
-    return remember(angle, base, extraDegrees) {
-        derivedStateOf {
-            val rad = angle.value + (extraDegrees * PI / 180.0).toFloat()
-            base.copy(primary = base.primary.copy(x = LIGHT_REF_X + cos(rad), y = LIGHT_REF_Y + sin(rad)))
-        }
-    }
-}
+// Miuix 0.9.3-compatible build: the legacy blur fallback no longer uses
+// 0.9.5-only EdgeStroke; Honor native glass path does not need it.
 
 @Composable
 fun RowScope.HonorGlassBottomBarItem(
@@ -463,9 +415,6 @@ fun HonorGlassBottomBar(
         )
     }
 
-    val baseHighlight = rememberGravityRotatedHighlight(extraDegrees = -45f)
-    val pillHighlight = rememberGravityRotatedHighlight(extraDegrees = 90f)
-
     val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
 
     val tabScaleProvider = remember(glassActive, tabWidthPx, dampedDragAnimation, followAlpha) {
@@ -643,7 +592,6 @@ fun HonorGlassBottomBar(
                                     refractionAmount = 24.dp.toPx(),
                                 )
                             },
-                            onDrawFront = { drawEdgeStroke(pillShape, baseHighlight.value, 0.75f) },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDragAnimation.pressProgress)
@@ -808,7 +756,6 @@ fun HonorGlassBottomBar(
                                     chromaticAberration = 0.5f,
                                 )
                             },
-                            onDrawFront = { drawEdgeStroke(pillShape, pillHighlight.value, dampedDragAnimation.pressProgress) },
                             layerBlock = {
                                 scaleX = dampedDragAnimation.scaleX
                                 scaleY = dampedDragAnimation.scaleY
