@@ -65,6 +65,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
 import com.themekit.honorglass.HonorGlassButton
+import com.themekit.honorglass.HonorGlassCard
+import com.themekit.honorglass.HonorGlassContainer
 import com.themekit.honorglass.HonorGlassEngine
 import com.themekit.honorglass.HonorGlassInput
 import com.themekit.honorglass.HonorGlassSideBar
@@ -305,6 +307,7 @@ private fun HonorDemoPage(
     val cs = MiuixTheme.colorScheme
     var sampleTab by remember { mutableIntStateOf(0) }
     var sampleQuery by remember { mutableStateOf("") }
+    var sampleCardClicks by remember { mutableIntStateOf(0) }
 
     LazyColumn(
         state = listState,
@@ -509,6 +512,94 @@ private fun HonorDemoPage(
                     placeholder = "搜索信息",
                     glassMode = glassMode,
                 )
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = "组件库 · 玻璃容器 / 卡片",
+                    color = cs.onSurface,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFFF9A8B), Color(0xFFFFCF86), Color(0xFF9BE15D),
+                                    Color(0xFF6DD5FA), Color(0xFFB39DFF),
+                                )
+                            )
+                        )
+                        .padding(12.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HonorGlassContainer(
+                            modifier = Modifier.fillMaxWidth(),
+                            glassMode = glassMode,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Image(
+                                    painter = rememberVectorPainter(Icons.Rounded.Home),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    colorFilter = ColorFilter.tint(LocalContentColor.current),
+                                )
+                                Column {
+                                    Text(text = "HonorGlassContainer", fontSize = 15.sp)
+                                    Text(
+                                        text = "静态玻璃容器 · 可承载任意内容",
+                                        fontSize = 12.sp,
+                                        color = LocalContentColor.current.copy(alpha = 0.65f),
+                                    )
+                                }
+                            }
+                        }
+                        HonorGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { sampleCardClicks++ },
+                            glassMode = glassMode,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Image(
+                                    painter = rememberVectorPainter(Icons.Rounded.Star),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    colorFilter = ColorFilter.tint(LocalContentColor.current),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = "HonorGlassCard", fontSize = 15.sp)
+                                    Text(
+                                        text = "可点击玻璃卡片 · 已点击 $sampleCardClicks 次",
+                                        fontSize = 12.sp,
+                                        color = LocalContentColor.current.copy(alpha = 0.65f),
+                                    )
+                                }
+                                Text(
+                                    text = "›",
+                                    fontSize = 22.sp,
+                                    color = LocalContentColor.current.copy(alpha = 0.5f),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
