@@ -14,7 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * In-window overlay host for Honor glass overlays (Dialog / BottomSheet / Menu).
+ * In-window overlay host for Honor popup menus (HonorGlassMenu / HonorGlassOneShotMenu).
  *
  * Honor's native glass (HnGlassEffect) samples the pixels behind the control inside the same
  * window. Android Dialog / Popup create separate windows, so native glass placed in them cannot
