@@ -54,6 +54,8 @@ class HonorGlassEngine(private val context: Context) {
         val skipRenderLayer: Boolean = true,
         val buttonAnimator: Boolean = false,
         val searchAnimator: Boolean = false,
+        val useDefaultRepo: Boolean = false,
+        val scene: String = "AUTO",
     )
 
     var lastError: String = ""
@@ -152,17 +154,31 @@ class HonorGlassEngine(private val context: Context) {
         skipRenderLayer: Boolean = true,
         buttonAnimator: Boolean = false,
         searchAnimator: Boolean = false,
+        useDefaultRepo: Boolean = false,
+        scene: String = "AUTO",
     ): Boolean {
         val lc = layoutClass ?: return false.also { lastError = "SDK 未加载: $lastError" }
         val ec = effectClass ?: return false
         val vec = visualEffectClass ?: return false
         val cached = appliedStates[view]
         if (lastError.isEmpty() && cached != null && cached.mode == mode &&
-            cached.radiusPx == cornerRadiusPx && cached.interactive == interactive &&
+            cached.interactive == interactive &&
             cached.followMaterial == followMaterial && cached.selectedMaterial == selectedMaterial &&
             cached.skipRenderLayer == skipRenderLayer && cached.buttonAnimator == buttonAnimator &&
-            cached.searchAnimator == searchAnimator
+            cached.searchAnimator == searchAnimator && cached.useDefaultRepo == useDefaultRepo &&
+            cached.scene == scene
         ) {
+            // Animated panels (menus) resize their native glass every frame. Rebuilding the
+            // whole HnGlassEffect each frame causes flicker; only refresh the native radius.
+            if (cached.radiusPx != cornerRadiusPx) {
+                if (mode == MODE_OFF) {
+                    (view.background as? GradientDrawable)?.cornerRadius = cornerRadiusPx
+                } else {
+                    setCornerRadius(view, cornerRadiusPx, true)
+                    view.invalidate()
+                }
+                appliedStates[view] = cached.copy(radiusPx = cornerRadiusPx)
+            }
             return true
         }
         try {
@@ -175,7 +191,7 @@ class HonorGlassEngine(private val context: Context) {
                 }
                 appliedStates[view] = AppliedState(
                     mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial,
-                    skipRenderLayer, buttonAnimator, searchAnimator,
+                    skipRenderLayer, buttonAnimator, searchAnimator, useDefaultRepo, scene,
                 )
                 lastError = ""
                 return true
@@ -186,9 +202,13 @@ class HonorGlassEngine(private val context: Context) {
             val material = java.lang.Enum.valueOf(materialTypeClass as Class<out Enum<*>>, matName)
             // Base bar mirrors Honor Music's normal-page bottom bar: GENERAL + SMALL widget.
             // Follow / selected indicators keep the original IMMERSIVE + BIG setup.
-            val sceneName = if (followMaterial || selectedMaterial) "IMMERSIVE" else "GENERAL"
-            val scene = java.lang.Enum.valueOf(sceneTypeClass as Class<out Enum<*>>, sceneName)
-            val effect = ec.getConstructor(materialTypeClass, sceneTypeClass).newInstance(material, scene)
+            val sceneName = when {
+                scene != "AUTO" -> scene
+                followMaterial || selectedMaterial -> "IMMERSIVE"
+                else -> "GENERAL"
+            }
+            val sceneEnum = java.lang.Enum.valueOf(sceneTypeClass as Class<out Enum<*>>, sceneName)
+            val effect = ec.getConstructor(materialTypeClass, sceneTypeClass).newInstance(material, sceneEnum)
             ec.getMethod("setInteractive", Boolean::class.javaPrimitiveType).invoke(effect, interactive)
             ec.getMethod("setFollowSystemSettings", Boolean::class.javaPrimitiveType).invoke(effect, false)
             ec.getMethod("setSkipRenderLayer", Boolean::class.javaPrimitiveType).invoke(effect, skipRenderLayer)
@@ -202,7 +222,7 @@ class HonorGlassEngine(private val context: Context) {
                 configureMaterial(effect, view, followRepoClass!!)
             } else if (selectedMaterial) {
                 configureMaterial(effect, view, selectedRepoClass!!)
-            } else {
+            } else if (!useDefaultRepo) {
                 configureMaterial(
                     effect, view, baseRepoClass!!,
                     buttonAnimator = buttonAnimator, searchAnimator = searchAnimator,
@@ -225,10 +245,10 @@ class HonorGlassEngine(private val context: Context) {
             }
             appliedStates[view] = AppliedState(
                 mode, cornerRadiusPx, interactive, followMaterial, selectedMaterial,
-                skipRenderLayer, buttonAnimator, searchAnimator,
+                skipRenderLayer, buttonAnimator, searchAnimator, useDefaultRepo, scene,
             )
             lastError = ""
-            Log.i(TAG, "Applied Honor glass: $matName interactive=$interactive follow=$followMaterial selected=$selectedMaterial")
+            Log.i(TAG, "Applied Honor glass: $matName interactive=$interactive follow=$followMaterial selected=$selectedMaterial defaultRepo=$useDefaultRepo scene=$sceneName")
             return true
         } catch (t: Throwable) {
             val c = rootCause(t)
