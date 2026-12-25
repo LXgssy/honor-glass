@@ -65,11 +65,14 @@ fun Modifier.honorGlassMenuAnchor(state: HonorGlassMenuAnchorState): Modifier =
     }
 
 /**
- * Honor MagicOS popup follow menu, reverse-engineered from Calendar Settings -> "一周开始日"
- * (`HnNormalPopupWindow` + `HnPopupWindowOneShotAnimHelper` follow mode).
+ * Honor Contacts "通话记录合并" popup follow menu, reverse-engineered from
+ * `DisplayModeActivity.showMergeModeMenu` -> `com.android.contacts.widget.PopupWindow`
+ * (`showNormalPopup`) -> `HnNormalPopupWindow.showAsDropDown` + `HnPopupWindowOneShotAnimHelper`.
  *
- * - Panel surface is Calendar's `hnnormal_popup_window_background` (90% adaptive translucent
- *   rounded surface, 30dp radius, elevation shadow), not the liquid glass material.
+ * - Surface is Contacts' `HnNormalPopupWindow.setViewStyleWithScenes(
+ *   StyleType.FROSTED_GLASS_TRANSPARENCY, SceneType.General | SceneType.Immersive)`: the whole
+ *   popup background is native frosted glass (real backdrop blur, adaptive frost, 30dp corner,
+ *   native outer shadow), not a solid `#E6F7F7F7` panel.
  * - Panel is laid out per frame at the animated bounds and real corner radius; its content is
  *   scaled with the panel (as PopupBackgroundView wraps the content view in framework).
  * - Start rect is the framework's 36dp square at the anchor corner closest to the menu center.
