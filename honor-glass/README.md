@@ -10,6 +10,7 @@
 - `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。
 - `HonorGlassSideBar` + `HonorGlassSideBarItem` — 侧边栏版本（用于 AI 随心握等场景）。
 - `HonorGlassButton` — 独立圆形玻璃按钮（搜索、恢复默认等），带原生按压/拖拽形变。
+- `HonorGlassInput` — 荣耀「信息」App 页面顶部同款液态玻璃输入框（38dp 胶囊、18dp 荣耀搜索/清空图标、14sp 文字、14sp 占位符、聚焦/清空/IME 搜索）。
 - `HonorGlassTabBar` + `HonorGlassTab` — 荣耀钱包卡包页同款顶部液态玻璃分段 Tab 栏（36dp 全圆角容器、14sp 文字、按压/拖拽弹出 8dp 原生跟随胶囊并带弹簧拉扯形变）。
 - `HonorGlassTheme` / `HonorGlassTokens` — 尺寸、阴影、圆角 token。
 - `HonorGlassMotion` — 与测试 App 一致的弹簧与形变参数。
@@ -27,6 +28,12 @@ HonorGlassTheme {
     ) { activate -> /* HonorGlassBottomBarItem */ }
 
     HonorGlassButton(onClick = {}, size = 48.dp) { /* icon */ }
+
+    HonorGlassInput(
+        value = query,
+        onValueChange = { query = it },
+        placeholder = "搜索信息",
+    )
 
     HonorGlassTabBar(
         tabs = listOf(HonorGlassTab("推荐"), HonorGlassTab("关注")),
