@@ -4,6 +4,8 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -45,11 +48,37 @@ fun HonorGlassBackdrop(
     val radiusPx = with(density) { cornerRadiusDp.dp.toPx() }
     val shape = remember(cornerRadiusDp) { RoundedCornerShape(cornerRadiusDp.dp) }
     val engine = remember { HonorGlassEngine.get(context) }
+    val dark = isSystemInDarkTheme()
     var applied by remember { mutableStateOf(false) }
+
+    // Non-Honor devices (or a failed SDK load) never try to run Honor's DexClassLoader payload;
+    // they get a self-contained Compose glass approximation: mode-specific gradient fill plus a
+    // crisp rim highlight. Layout, content, clicks and Compose shadows stay identical.
+    val fallbackBrush = remember(mode, dark) {
+        val colors = when (mode) {
+            HonorGlassEngine.MODE_FROSTED -> if (dark) {
+                listOf(Color(0xE64C5058), Color(0xE6373A40))
+            } else {
+                listOf(Color(0xF5FFFFFF), Color(0xE8EFF2F7))
+            }
+            HonorGlassEngine.MODE_LIQUID -> if (dark) {
+                listOf(Color(0xD93D4453), Color(0xC6242831))
+            } else {
+                listOf(Color(0xE6FFFFFF), Color(0xCFE8EEFB))
+            }
+            else -> listOf(Color(fallbackColor), Color(fallbackColor))
+        }
+        Brush.verticalGradient(colors)
+    }
+    val fallbackBorder = if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.72f)
 
     if (!engine.isLoaded) {
         LaunchedEffect(Unit) { onNativeViewReady(null) }
-        Box(modifier = modifier.background(Color(fallbackColor), shape))
+        Box(
+            modifier = modifier
+                .background(fallbackBrush, shape)
+                .border(0.75.dp, fallbackBorder, shape)
+        )
         return
     }
     val nativeView: View = remember {
@@ -72,10 +101,19 @@ fun HonorGlassBackdrop(
                 skipRenderLayer, buttonAnimator, searchAnimator, useDefaultRepo, scene,
             )
             if (!applied) {
-                v.background = GradientDrawable().apply {
-                    setColor(fallbackColor)
+                v.background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (mode == HonorGlassEngine.MODE_FROSTED) {
+                        if (dark) intArrayOf(0xE64C5058.toInt(), 0xE6373A40.toInt())
+                        else intArrayOf(0xF5FFFFFF.toInt(), 0xE8EFF2F7.toInt())
+                    } else if (dark) {
+                        intArrayOf(0xD93D4453.toInt(), 0xC6242831.toInt())
+                    } else {
+                        intArrayOf(0xE6FFFFFF.toInt(), 0xCFE8EEFB.toInt())
+                    }
+                ).apply {
                     cornerRadius = radiusPx
-                    setStroke((1 * density.density).toInt(), 0x66FFFFFF)
+                    setStroke((1 * density.density).toInt(), (if (dark) 0x2EFFFFFF else 0x80FFFFFF).toInt())
                 }
             }
         }
