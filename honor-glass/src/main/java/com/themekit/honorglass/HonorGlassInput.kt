@@ -24,9 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -295,8 +291,8 @@ fun HonorGlassInput(
                         leadingIcon()
                         Spacer(Modifier.width(4.dp))
                     } else if (showSearchIcon) {
-                        HonorGlyph(
-                            vector = HonorSearchGlyph,
+                        HonorGlassGlyph(
+                            glyph = HonorGlassGlyph.Search,
                             tint = glyphColor,
                             modifier = Modifier.size(18.dp),
                         )
@@ -348,8 +344,8 @@ fun HonorGlassInput(
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            HonorGlyph(
-                                vector = HonorClearGlyph,
+                            HonorGlassGlyph(
+                                glyph = HonorGlassGlyph.Close,
                                 tint = clearColor,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -377,23 +373,3 @@ private fun sendInputTouch(
         ev.recycle()
     }
 }
-
-@Composable
-private fun HonorGlyph(
-    vector: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(vector),
-        contentDescription = null,
-        modifier = modifier,
-        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint),
-    )
-}
-
-private val HonorSearchGlyph: ImageVector
-    get() = Icons.Rounded.Search
-
-private val HonorClearGlyph: ImageVector
-    get() = Icons.Rounded.Close
