@@ -416,7 +416,7 @@ fun HonorGlassBottomBar(
         )
     }
 
-    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop ?: backdrop)
+    val combinedBackdrop = if (!glassActive) rememberCombinedBackdrop(backdrop, tabsBackdrop ?: backdrop) else backdrop
 
     val tabScaleProvider = remember(glassActive, tabWidthPx, dampedDragAnimation, followAlpha) {
         { index: Int ->
