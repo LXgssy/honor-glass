@@ -177,7 +177,8 @@ fun HonorGlassBottomBar(
         surfaceContainer
     }
 
-    val tabsBackdrop = rememberLayerBackdrop()
+    // 0.9.5-only rememberLayerBackdrop is only needed by the Miuix blur fallback.
+    val tabsBackdrop = if (!glassActive) rememberLayerBackdrop() else null
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -415,7 +416,7 @@ fun HonorGlassBottomBar(
         )
     }
 
-    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
+    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop ?: backdrop)
 
     val tabScaleProvider = remember(glassActive, tabWidthPx, dampedDragAnimation, followAlpha) {
         { index: Int ->
@@ -704,7 +705,7 @@ fun HonorGlassBottomBar(
                     Modifier
                         .clearAndSetSemantics {}
                         .alpha(0f)
-                        .layerBackdrop(tabsBackdrop)
+                        .layerBackdrop(tabsBackdrop!!)
                         .graphicsLayer {
                             translationX = panelOffset + glassTx
                             translationY = glassTy
