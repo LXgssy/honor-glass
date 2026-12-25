@@ -2,6 +2,9 @@ package com.themekit.honorglass
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -27,9 +30,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -65,21 +65,20 @@ fun Modifier.honorGlassMenuAnchor(state: HonorGlassMenuAnchorState): Modifier =
     }
 
 /**
- * Honor Contacts "通话记录合并" popup follow menu, reverse-engineered from
+ * Honor Contacts "通话记录合并" popup menu, reverse-engineered from
  * `DisplayModeActivity.showMergeModeMenu` -> `com.android.contacts.widget.PopupWindow`
- * (`showNormalPopup`) -> `HnNormalPopupWindow.showAsDropDown` + `HnPopupWindowOneShotAnimHelper`.
+ * (`showNormalPopup`) -> `HnNormalPopupWindow.showAsDropDown` (MenuType.CASCADING_FIRST_LEVEL).
  *
  * - Surface is Contacts' `HnNormalPopupWindow.setViewStyleWithScenes(
  *   StyleType.FROSTED_GLASS_TRANSPARENCY, SceneType.General | SceneType.Immersive)`: the whole
  *   popup background is native frosted glass (real backdrop blur, adaptive frost, 30dp corner,
  *   native outer shadow), not a solid `#E6F7F7F7` panel.
- * - Panel is laid out per frame at the animated bounds and real corner radius; its content is
- *   scaled with the panel (as PopupBackgroundView wraps the content view in framework).
- * - Start rect is the framework's 36dp square at the anchor corner closest to the menu center.
- * - Enter springs: WINDOW_X/Y move the center; BG_HEIGHT grows immediately while BG_WIDTH starts
- *   after the framework's 50ms delay; corner radius 18dp -> 30dp; follow BG alpha uses ANCHOR
- *   spring; content alpha uses CONTENT spring with 50ms delay.
- * - Exit reverses with the framework's *_EXIT springs.
+ * - It is a normal dropdown popup (not a follow-morph): the panel sits at its final bounds and
+ *   uses the framework `HwAnimation.DropDownDown` style (`menu_grow_fade_in` /
+ *   `menu_shrink_fade_out`): whole surface + content scale 0.6 <-> 1 around center and fade
+ *   0 <-> 1 over 250ms with the official interpolators (enter alpha cubic-bezier(.33,0,.67,1),
+ *   enter scale AccelerateDecelerate; exit alpha cubic-bezier(.23,1,.32,1), exit scale
+ *   cubic_deceleration_curve .215,.61,.355,1).
  */
 @Composable
 fun HonorGlassMenu(
@@ -145,7 +144,6 @@ private fun HonorGlassMenuOverlay(
     val marginBottomPx = with(density) { HonorMenuMarginBottom.roundToPx() }
     val panelWidthPx = rememberHonorMenuWidthPx(items, menuWidth, density)
     val panelHeightPx = honorMenuPanelHeightPx(items.size, density)
-    val cornerSquarePx = with(density) { 36.dp.roundToPx() }
 
     val anchorBounds = anchorState?.boundsInWindow
     val anchorLocal = remember(anchorBounds, rootPosition) {
@@ -187,93 +185,48 @@ private fun HonorGlassMenuOverlay(
             Rect(x.toFloat(), y.toFloat(), (x + panelWidthPx).toFloat(), (y + panelHeightPx).toFloat())
         }
     }
-    val anchorRect = anchorLocal ?: if (ready) {
-        Rect(
-            finalRect.right - cornerSquarePx,
-            finalRect.top,
-            finalRect.right,
-            finalRect.top + cornerSquarePx,
-        )
-    } else Rect.Zero
-
-    // Exact HnPopupWindowOneShotAnimHelper follow start rect: a 36dp square at the anchor
-    // corner nearest to the decor center (or the whole anchor if it is <= 36dp in either axis).
-    val animAnchorRect = remember(anchorRect, finalRect, cornerSquarePx) {
-        val decorCenter = finalRect.center
-        val anchorCenter = anchorRect.center
-        if (anchorRect.width <= cornerSquarePx || anchorRect.height <= cornerSquarePx) {
-            anchorRect
-        } else {
-            val above = decorCenter.y < anchorCenter.y
-            val left = decorCenter.x < anchorCenter.x
-            when {
-                above && left -> Rect(anchorRect.right - cornerSquarePx, anchorRect.top, anchorRect.right, anchorRect.top + cornerSquarePx)
-                above -> Rect(anchorRect.left, anchorRect.top, anchorRect.left + cornerSquarePx, anchorRect.top + cornerSquarePx)
-                left -> Rect(anchorRect.right - cornerSquarePx, anchorRect.bottom - cornerSquarePx, anchorRect.right, anchorRect.bottom)
-                else -> Rect(anchorRect.left, anchorRect.bottom - cornerSquarePx, anchorRect.left + cornerSquarePx, anchorRect.bottom)
-            }
-        }
-    }
-
-    val centerXProgress = remember { Animatable(0f) }
-    val centerYProgress = remember { Animatable(0f) }
-    val bgWidthProgress = remember { Animatable(0f) }
-    val bgHeightProgress = remember { Animatable(0f) }
-    val cornerProgress = remember { Animatable(0f) }
-    val bgAlphaProgress = remember { Animatable(0f) }
-    val contentAlphaProgress = remember { Animatable(0f) }
+    val alphaProgress = remember { Animatable(0f) }
+    val scaleProgress = remember { Animatable(0f) }
 
     LaunchedEffect(expanded, ready) {
         if (!ready) return@LaunchedEffect
         if (expanded) {
             coroutineScope {
-                launch { centerXProgress.animateTo(1f, HonorWindowXSpring) }
-                launch { centerYProgress.animateTo(1f, HonorWindowYSpring) }
                 launch {
-                    delay(HONOR_MENU_ENTER_DELAY_MS)
-                    bgWidthProgress.animateTo(1f, HonorBgWidthSpring)
+                    alphaProgress.animateTo(
+                        1f,
+                        tween(HONOR_MENU_POPUP_DURATION_MS, easing = HonorMenuGrowAlphaEasing),
+                    )
                 }
-                launch { bgHeightProgress.animateTo(1f, HonorBgHeightSpring) }
-                launch { cornerProgress.animateTo(1f, HonorBgCornerSpring) }
-                launch { bgAlphaProgress.animateTo(1f, HonorAnchorSpring) }
                 launch {
-                    delay(HONOR_MENU_ENTER_DELAY_MS)
-                    contentAlphaProgress.animateTo(1f, HonorContentSpring)
+                    scaleProgress.animateTo(
+                        1f,
+                        tween(HONOR_MENU_POPUP_DURATION_MS, easing = HonorMenuGrowScaleEasing),
+                    )
                 }
             }
         } else {
             coroutineScope {
-                launch { centerXProgress.animateTo(0f, HonorWindowXExitSpring) }
-                launch { centerYProgress.animateTo(0f, HonorWindowYExitSpring) }
-                launch { bgWidthProgress.animateTo(0f, HonorBgExitSpring) }
-                launch { bgHeightProgress.animateTo(0f, HonorBgExitSpring) }
-                launch { cornerProgress.animateTo(0f, HonorBgCornerExitSpring) }
-                launch { bgAlphaProgress.animateTo(0f, HonorAnchorExitSpring) }
-                launch { contentAlphaProgress.animateTo(0f, HonorContentExitSpring) }
+                launch {
+                    alphaProgress.animateTo(
+                        0f,
+                        tween(HONOR_MENU_POPUP_DURATION_MS, easing = HonorMenuShrinkAlphaEasing),
+                    )
+                }
+                launch {
+                    scaleProgress.animateTo(
+                        0f,
+                        tween(HONOR_MENU_POPUP_DURATION_MS, easing = HonorMenuShrinkScaleEasing),
+                    )
+                }
             }
             onExitFinished()
         }
     }
 
-    val decorCenter = finalRect.center
-    val anchorCenter = animAnchorRect.center
-    val currentCenterX = anchorCenter.x + (decorCenter.x - anchorCenter.x) * centerXProgress.value
-    val currentCenterY = anchorCenter.y + (decorCenter.y - anchorCenter.y) * centerYProgress.value
-    val currentBgWidth = (animAnchorRect.width + (finalRect.width - animAnchorRect.width) * bgWidthProgress.value).coerceAtLeast(1f)
-    val currentBgHeight = (animAnchorRect.height + (finalRect.height - animAnchorRect.height) * bgHeightProgress.value).coerceAtLeast(1f)
-    val currentLeft = currentCenterX - currentBgWidth / 2f
-    val currentTop = currentCenterY - currentBgHeight / 2f
-    val scaleX = if (finalRect.width > 0f) currentBgWidth / finalRect.width else 1f
-    val scaleY = if (finalRect.height > 0f) currentBgHeight / finalRect.height else 1f
-    val animatedCornerPx = with(density) {
-        (HonorMenuFollowStartCorner.value + (cornerRadius.value - HonorMenuFollowStartCorner.value) * cornerProgress.value)
-            .coerceAtLeast(0f)
-            .dp.toPx()
-    }
-    val surfaceAlpha = bgAlphaProgress.value.coerceIn(0f, 1f)
-    val contentAlpha = contentAlphaProgress.value.coerceIn(0f, 1f)
-    val finalWidthDp = with(density) { finalRect.width.coerceAtLeast(1f).toDp() }
-    val finalHeightDp = with(density) { finalRect.height.coerceAtLeast(1f).toDp() }
+    val surfaceAlpha = alphaProgress.value.coerceIn(0f, 1f)
+    val surfaceScale = HONOR_MENU_POPUP_START_SCALE +
+        (1f - HONOR_MENU_POPUP_START_SCALE) * scaleProgress.value.coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -291,12 +244,13 @@ private fun HonorGlassMenuOverlay(
     ) {
         if (ready && finalRect.width > 0f && finalRect.height > 0f) {
             HonorMenuSurface(
-                leftPx = currentLeft,
-                topPx = currentTop,
-                widthPx = currentBgWidth,
-                heightPx = currentBgHeight,
-                cornerRadiusPx = animatedCornerPx,
+                leftPx = finalRect.left,
+                topPx = finalRect.top,
+                widthPx = finalRect.width,
+                heightPx = finalRect.height,
+                cornerRadiusPx = with(density) { cornerRadius.toPx() },
                 alpha = surfaceAlpha,
+                scale = surfaceScale,
                 modifier = modifier.clickable(
                     interactionSource = panelInteraction,
                     indication = null,
@@ -304,26 +258,19 @@ private fun HonorGlassMenuOverlay(
                     onClick = {},
                 ),
             ) {
-                HonorMenuContentLayer(
-                    finalWidthDp = finalWidthDp,
-                    finalHeightDp = finalHeightDp,
-                    scaleX = scaleX,
-                    scaleY = scaleY,
-                    alpha = contentAlpha,
-                ) {
-                    HonorGlassMenuRows(
-                        items = items,
-                        enabled = expanded,
-                        contentColor = contentColor,
-                        accentColor = accentColor,
-                        destructiveColor = destructiveColor,
-                        onItemClick = { item ->
-                            item.onClick()
-                            onDismissRequest()
-                        },
-                    )
-                }
+                HonorGlassMenuRows(
+                    items = items,
+                    enabled = expanded,
+                    contentColor = contentColor,
+                    accentColor = accentColor,
+                    destructiveColor = destructiveColor,
+                    onItemClick = { item ->
+                        item.onClick()
+                        onDismissRequest()
+                    },
+                )
             }
         }
     }
+
 }
