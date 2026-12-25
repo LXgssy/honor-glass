@@ -39,13 +39,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 /**
- * Honor MagicOS one-shot overflow menu, reverse-engineered from Calendar main page's top-right
- * three-dot menu (`PopupWindow.showAsFollowMenuFromAnchor` in non-follow one-shot mode +
- * `HnPopupWindowOneShotAnimHelper` + `PopupWindowEx`).
+ * Honor Contacts phone tab top-right three-dot one-shot menu, reverse-engineered from
+ * `DialpadFragment.hookOverflowMenuButton`: `HnNormalPopupWindow` +
+ * `HnPopOneShotAnimUtils.setReserveType(view, DEFAULT)` +
+ * `setViewStyleWithScenes(FROSTED_GLASS_TRANSPARENCY, General | Immersive)` + `show(true)`,
+ * animated by the framework `HnPopupWindowOneShotAnimHelper` /
+ * `HnMenuOneshotTransMaterialUtil`.
  *
- * - Surface is Calendar's `hnnormal_popup_window_background` (90% adaptive translucent rounded
- *   panel with elevation shadow). The circular trigger uses the same surface so the morph has no
- *   material seam.
+ * - Trigger button and menu panel both use Honor's native frosted glass material, so the
+ *   one-shot morph has no material seam.
  * - The panel starts as the exact trigger rect + circular corner radius and springs to the final
  *   panel bounds: WINDOW_X/Y move its center, BG_HEIGHT grows immediately, BG_WIDTH is delayed by
  *   50ms like the framework, and corner radius springs from button radius to 30dp.
