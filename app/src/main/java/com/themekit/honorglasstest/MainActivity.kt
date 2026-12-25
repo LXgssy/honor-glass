@@ -1,6 +1,7 @@
 package com.themekit.honorglasstest
 
 import android.graphics.Color as AndroidColor
+import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
@@ -65,6 +67,17 @@ import top.yukonga.miuix.kmp.basic.Text
 import com.themekit.honorglass.HonorGlassBottomBar
 import com.themekit.honorglass.HonorGlassBottomBarItem
 import com.themekit.honorglass.HonorGlassBottomBarWithAction
+import com.themekit.honorglass.HonorGlassBottomSheet
+import com.themekit.honorglass.HonorGlassDialog
+import com.themekit.honorglass.HonorGlassGlyph
+import com.themekit.honorglass.HonorGlassMenu
+import com.themekit.honorglass.HonorGlassMenuItem
+import com.themekit.honorglass.HonorGlassOverlayHost
+import com.themekit.honorglass.rememberHonorGlassMenuAnchorState
+import com.themekit.honorglass.honorGlassMenuAnchor
+import com.themekit.honorglass.HonorGlassTabGlyph
+import com.themekit.honorglass.HonorGlassTabIcon
+import com.themekit.honorglass.R as HonorGlassR
 import com.themekit.honorglass.HonorGlassButton
 import com.themekit.honorglass.HonorGlassCard
 import com.themekit.honorglass.HonorGlassContainer
@@ -106,7 +119,9 @@ class MainActivity : ComponentActivity() {
                 val insets = WindowInsetsControllerCompat(window, window.decorView)
                 insets.isAppearanceLightStatusBars = !dark
                 insets.isAppearanceLightNavigationBars = !dark
-                HonorGlassTestScreen()
+                HonorGlassOverlayHost {
+                    HonorGlassTestScreen()
+                }
             }
         }
     }
@@ -114,15 +129,14 @@ class MainActivity : ComponentActivity() {
 
 private data class DemoTab(
     val label: String,
-    val icon: ImageVector,
+    val glyph: HonorGlassTabGlyph,
     val colors: List<Color>,
 )
 
 private val demoTabs = listOf(
-    DemoTab("主页", Icons.Rounded.Home, listOf(Color(0xFFFF7A18), Color(0xFFFF2D7A), Color(0xFF7B3CFF))),
-    DemoTab("搜索", Icons.Rounded.Search, listOf(Color(0xFF00C2A8), Color(0xFF0066FF), Color(0xFF4B2BFF))),
-    DemoTab("收藏", Icons.Rounded.Star, listOf(Color(0xFFFFB300), Color(0xFFFF4D4D), Color(0xFFD500F9))),
-    DemoTab("设置", Icons.Rounded.Settings, listOf(Color(0xFF42A5F5), Color(0xFF7E57C2), Color(0xFFEC407A))),
+    DemoTab("电话", HonorGlassTabGlyph.Dialer, listOf(Color(0xFFFF7A18), Color(0xFFFF2D7A), Color(0xFF7B3CFF))),
+    DemoTab("联系人", HonorGlassTabGlyph.Contacts, listOf(Color(0xFF00C2A8), Color(0xFF0066FF), Color(0xFF4B2BFF))),
+    DemoTab("收藏", HonorGlassTabGlyph.Favorites, listOf(Color(0xFFFFB300), Color(0xFFFF4D4D), Color(0xFFD500F9))),
 )
 
 private fun modeName(mode: Int): String = when (mode) {
@@ -246,12 +260,12 @@ private fun HonorGlassTestScreen() {
                         onClick = { activateTab(index) },
                         index = index,
                     ) {
-                        Image(
-                            painter = rememberVectorPainter(tab.icon),
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(24.dp),
-                            colorFilter = ColorFilter.tint(LocalContentColor.current),
-                        )
+                        HonorGlassTabIcon(
+    glyph = tab.glyph,
+    selected = selectedIndex == index,
+    tint = LocalContentColor.current,
+    size = 24.dp,
+)
                         Text(text = tab.label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
                     }
                 }
@@ -277,12 +291,12 @@ private fun HonorGlassTestScreen() {
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp),
                         index = index,
                     ) {
-                        Image(
-                            painter = rememberVectorPainter(tab.icon),
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(24.dp),
-                            colorFilter = ColorFilter.tint(LocalContentColor.current),
-                        )
+                        HonorGlassTabIcon(
+    glyph = tab.glyph,
+    selected = selectedIndex == index,
+    tint = LocalContentColor.current,
+    size = 24.dp,
+)
                         Text(text = tab.label, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1)
                     }
                 }
@@ -297,10 +311,10 @@ private fun HonorGlassTestScreen() {
                 onSelected = { selectedIndex = it },
                 backdrop = pageBackdrop,
                 tabsCount = demoTabs.size,
-                onActionClick = { selectedIndex = 1 },
+                onActionClick = { Toast.makeText(context, "右侧搜索按钮", Toast.LENGTH_SHORT).show() },
                 actionContent = {
                     Image(
-                        painter = rememberVectorPainter(Icons.Rounded.Search),
+                        painter = painterResource(HonorGlassR.drawable.honor_glyph_search),
                         contentDescription = "搜索",
                         modifier = Modifier.size(24.dp),
                         colorFilter = ColorFilter.tint(LocalContentColor.current),
@@ -316,12 +330,12 @@ private fun HonorGlassTestScreen() {
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp),
                         index = index,
                     ) {
-                        Image(
-                            painter = rememberVectorPainter(tab.icon),
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(24.dp),
-                            colorFilter = ColorFilter.tint(LocalContentColor.current),
-                        )
+                        HonorGlassTabIcon(
+    glyph = tab.glyph,
+    selected = selectedIndex == index,
+    tint = LocalContentColor.current,
+    size = 24.dp,
+)
                         Text(text = tab.label, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1)
                     }
                 }
@@ -348,6 +362,11 @@ private fun HonorDemoPage(
     var sampleTab by remember { mutableIntStateOf(0) }
     var sampleQuery by remember { mutableStateOf("") }
     var sampleCardClicks by remember { mutableIntStateOf(0) }
+    var showGlassDialog by remember { mutableStateOf(false) }
+    var showGlassSheet by remember { mutableStateOf(false) }
+    var showGlassMenu by remember { mutableStateOf(false) }
+    var overlayAction by remember { mutableStateOf("") }
+    val glassMenuAnchor = rememberHonorGlassMenuAnchorState()
 
     LazyColumn(
         state = listState,
@@ -524,7 +543,7 @@ private fun HonorDemoPage(
                         glassMode = glassMode,
                     ) {
                         Image(
-                            painter = rememberVectorPainter(Icons.Rounded.Search),
+                            painter = painterResource(HonorGlassR.drawable.honor_glyph_search),
                             contentDescription = "搜索",
                             modifier = Modifier.size(20.dp),
                             colorFilter = ColorFilter.tint(LocalContentColor.current),
@@ -592,7 +611,7 @@ private fun HonorDemoPage(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Image(
-                                    painter = rememberVectorPainter(Icons.Rounded.Home),
+                                    painter = painterResource(HonorGlassR.drawable.honor_tab_dialer_unselected),
                                     contentDescription = null,
                                     modifier = Modifier.size(22.dp),
                                     colorFilter = ColorFilter.tint(LocalContentColor.current),
@@ -618,7 +637,7 @@ private fun HonorDemoPage(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Image(
-                                    painter = rememberVectorPainter(Icons.Rounded.Star),
+                                    painter = painterResource(HonorGlassR.drawable.honor_tab_favorites_unselected),
                                     contentDescription = null,
                                     modifier = Modifier.size(22.dp),
                                     colorFilter = ColorFilter.tint(LocalContentColor.current),
@@ -638,6 +657,113 @@ private fun HonorDemoPage(
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = "组件库 · 玻璃弹窗 / 底部弹窗 / 菜单",
+                    color = cs.onSurface,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DemoOverlayTrigger("弹窗") { showGlassDialog = true }
+                    DemoOverlayTrigger("底部弹窗") { showGlassSheet = true }
+                    Box {
+                        DemoOverlayTrigger(
+                            text = "玻璃菜单",
+                            modifier = Modifier.honorGlassMenuAnchor(glassMenuAnchor),
+                        ) { showGlassMenu = true }
+                        HonorGlassMenu(
+                            expanded = showGlassMenu,
+                            onDismissRequest = { showGlassMenu = false },
+                            anchorState = glassMenuAnchor,
+                            glassMode = glassMode,
+                            items = listOf(
+                                HonorGlassMenuItem(
+                                    text = "复制",
+                                    onClick = { overlayAction = "菜单：复制" },
+                                    leadingIcon = {
+                                        HonorGlassGlyph(
+                                            glyph = HonorGlassGlyph.Search,
+                                            tint = cs.onSurface,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                ),
+                                HonorGlassMenuItem(
+                                    text = "收藏",
+                                    onClick = { overlayAction = "菜单：收藏" },
+                                    leadingIcon = {
+                                        HonorGlassGlyph(
+                                            glyph = HonorGlassGlyph.Favorites,
+                                            tint = cs.onSurface,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                ),
+                                HonorGlassMenuItem(
+                                    text = "删除",
+                                    onClick = { overlayAction = "菜单：删除" },
+                                    destructive = true,
+                                ),
+                            ),
+                        )
+                    }
+                }
+                if (overlayAction.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "上次操作：$overlayAction",
+                        color = cs.onSurface.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            HonorGlassDialog(
+                visible = showGlassDialog,
+                onDismissRequest = { showGlassDialog = false },
+                title = "荣耀液态玻璃弹窗",
+                text = "HonorGlassDialog 使用原生荣耀液态玻璃面板与原生外阴影，点击遮罩或取消可关闭。",
+                glassMode = glassMode,
+                onConfirm = {
+                    overlayAction = "弹窗：确定"
+                    showGlassDialog = false
+                },
+            )
+            HonorGlassBottomSheet(
+                visible = showGlassSheet,
+                onDismissRequest = { showGlassSheet = false },
+                title = "荣耀液态玻璃底部弹窗",
+                glassMode = glassMode,
+            ) {
+                Text(
+                    text = "HonorGlassBottomSheet 从底部弹出，复用 HonorGlassContainer 的原生材质、圆角与阴影。",
+                    color = LocalContentColor.current.copy(alpha = 0.72f),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DemoOverlayTrigger("关闭", Modifier.weight(1f)) { showGlassSheet = false }
+                    DemoOverlayTrigger("确定", Modifier.weight(1f)) {
+                        overlayAction = "底部弹窗：确定"
+                        showGlassSheet = false
                     }
                 }
             }
@@ -684,6 +810,25 @@ private fun HonorDemoPage(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun DemoOverlayTrigger(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.13f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, color = MiuixTheme.colorScheme.primary, fontSize = 13.sp)
     }
 }
 
