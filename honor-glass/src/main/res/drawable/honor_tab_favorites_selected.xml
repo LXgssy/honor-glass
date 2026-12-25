@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <group android:name="_R_G">
+        <group android:name="_R_G_L_0_G" android:pivotX="48" android:pivotY="48" android:scaleX="1" android:scaleY="1">
+            <path android:name="_R_G_L_0_G_D_0_P_0" android:fillColor="#FFFFFFFF" android:fillAlpha="1" android:fillType="nonZero" android:pathData=" M44.27 9.56 C45.59,6.15 50.41,6.15 51.73,9.56 C51.73,9.56 60.68,32.64 60.68,32.64 C60.96,33.37 61.65,33.87 62.43,33.91 C62.43,33.91 87.16,35.29 87.16,35.29 C90.8,35.49 92.29,40.07 89.46,42.38 C89.46,42.38 70.27,58.02 70.27,58.02 C69.66,58.52 69.4,59.32 69.6,60.08 C69.6,60.08 75.93,84.01 75.93,84.01 C76.86,87.54 72.97,90.37 69.89,88.39 C69.89,88.39 49.08,74.98 49.08,74.98 C48.42,74.55 47.58,74.55 46.92,74.98 C46.92,74.98 26.11,88.39 26.11,88.39 C23.04,90.37 19.14,87.54 20.07,84.01 C20.07,84.01 26.4,60.08 26.4,60.08 C26.6,59.32 26.34,58.52 25.73,58.02 C25.73,58.02 6.54,42.38 6.54,42.38 C3.71,40.07 5.2,35.49 8.84,35.29 C8.84,35.29 33.57,33.91 33.57,33.91 C34.35,33.87 35.04,33.37 35.32,32.64 C35.32,32.64 44.27,9.56 44.27,9.56c "/>
+        </group>
+    </group>
+    <group android:name="time_group">
+    </group>
+</vector>
