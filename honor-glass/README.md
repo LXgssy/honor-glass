@@ -10,7 +10,7 @@
 - `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。
 - `HonorGlassSideBar` + `HonorGlassSideBarItem` — 侧边栏版本（用于 AI 随心握等场景）。
 - `HonorGlassButton` — 独立圆形玻璃按钮（搜索、恢复默认等），带原生按压/拖拽形变。
-- `HonorGlassTabBar` + `HonorGlassTab` — 顶部液态玻璃 Tab 栏。
+- `HonorGlassTabBar` + `HonorGlassTab` — 荣耀钱包卡包页同款顶部液态玻璃分段 Tab 栏（36dp 全圆角容器、14sp 文字、按压/拖拽弹出 8dp 原生跟随胶囊并带弹簧拉扯形变）。
 - `HonorGlassTheme` / `HonorGlassTokens` — 尺寸、阴影、圆角 token。
 - `HonorGlassMotion` — 与测试 App 一致的弹簧与形变参数。
 - `animation/`、`liquid/`、`modifier/` — 拖拽弹簧、交互高光、Miuix 液态镜头等内部实现。
