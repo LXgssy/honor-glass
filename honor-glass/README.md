@@ -87,7 +87,7 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 
 `app` 模块是现有 `HonorGlassBarTest` 测试 App，直接依赖 `:honor-glass`，不再包含重复的玻璃实现。
 
-## 工程化 / 接入（1.0.3）
+## 工程化 / 接入（1.0.4）
 
 ### 1. dex 源码构建
 - `sdk-src/repos/com/themekit/honorglasstest/`：`BaseBarGlassRepo.java`、`FollowGlassRepo.java`、`SelectedGlassRepo.java` 三个材质仓库源码。
@@ -103,14 +103,14 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk \
   ./gradlew :honor-glass:publish --offline
 ```
-- 坐标：`com.themekit:honor-glass:1.0.3`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
+- 坐标：`com.themekit:honor-glass:1.0.4`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
 - 离线环境跳过 `extractReleaseAnnotations`（缺少 lint-gradle 缓存），由 `stubHonorReleaseAnnotations` 生成空 typedefs 供 `syncReleaseLibJars` 使用；不发布 javadoc jar（避免依赖 dokka 下载）。
 - 使用方：
 ```kotlin
 // settings.gradle.kts dependencyResolutionManagement.repositories
 maven { url = uri(rootProject.layout.projectDirectory.dir("maven-repo")) }
 // app/build.gradle.kts
-implementation("com.themekit:honor-glass:1.0.3") {
+implementation("com.themekit:honor-glass:1.0.4") {
     exclude(group = "top.yukonga.miuix.kmp") // 使用方已有 Miuix 版本时
 }
 ```
@@ -141,3 +141,5 @@ engine.setColorModeListener(glass) { dark -> /* 原生取色回调 */ }
 - `androidx.dynamicanimation.animation.**` 必须保留：荣耀透明 SDK 的 asset dex 通过 `HnVisualEffectLayout.setVisualEffect` 反射使用 `FloatPropertyCompat` 等类，使用方若没有静态引用，R8 会裁掉这些类导致 `NoClassDefFoundError`，表现为动态玻璃被禁用、只剩 Compose fallback / 阴影。
 - `androidx.core.graphics.{d0,f0,g,i,q,s}` 必须保留：SDK dex / 材质仓库使用的 BlendMode 兼容类。
 - 两部分已写入 `consumer-rules.pro`，使用方无需重复配置；如果使用方有自定义 `proguard-rules.pro` 覆盖，需避免 `-assumenosideeffects` 或 `-dontwarn` 把它们移除。
+
+- `HonorGlassTabBar`（1.0.4）：新增 `nonSelectableIndices`（动作槽位，如“更多”，不参与选中胶囊/拖拽吸附）与 `useDarkMaterial`（宿主深色视频场景覆盖系统浅色主题），供注入式页面（抖音顶部 Tab 栏）直接使用。
