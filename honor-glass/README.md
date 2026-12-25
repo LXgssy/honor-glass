@@ -86,3 +86,52 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
 ```
 
 `app` 模块是现有 `HonorGlassBarTest` 测试 App，直接依赖 `:honor-glass`，不再包含重复的玻璃实现。
+
+## 工程化 / 接入（1.0.1）
+
+### 1. dex 源码构建
+- `sdk-src/repos/com/themekit/honorglasstest/`：`BaseBarGlassRepo.java`、`FollowGlassRepo.java`、`SelectedGlassRepo.java` 三个材质仓库源码。
+- `sdk-src/stubs/`：编译期最小 stub（`k5.*`、`androidx.core.graphics.*`、`BaseHighGradeMaterialRepo`），只用于 `javac`，不会打进 AAR。
+- Gradle 任务 `:honor-glass:buildHonorRepoDex`（`preBuild` 自动依赖）：`javac` 编译 stub + 仓库源码 → SDK `build-tools/37.0.0/d8 --min-api 33` → 生成 `build/generated/honorRepoAssets/honor_follow_repo.dex` 与 `honor_selected_repo.dex`，自动并入 AAR assets。
+- `src/main/assets/honor_transparency.dex` 仍是厂商提取的底层透明明 SDK blob（无公开可编译源码）。
+- 没有 `ANDROID_HOME` 时会读取 `local.properties` 的 `sdk.dir`，再回退 `~/android-sdk`。
+
+### 2. Maven 发布 / 消费
+```bash
+# 发布到本地 Maven 仓库：<repo-root>/build/maven-repo
+JAVA_HOME=/path/to/jdk17 ANDROID_HOME=/path/to/android-sdk \
+  ./gradlew :honor-glass:publish --offline
+```
+- 坐标：`com.themekit:honor-glass:1.0.1`，publication 名 `release`，含 AAR + sources jar + POM/module 元数据。
+- 离线环境跳过 `extractReleaseAnnotations`（缺少 lint-gradle 缓存），由 `stubHonorReleaseAnnotations` 生成空 typedefs 供 `syncReleaseLibJars` 使用；不发布 javadoc jar（避免依赖 dokka 下载）。
+- 使用方：
+```kotlin
+// settings.gradle.kts dependencyResolutionManagement.repositories
+maven { url = uri(rootProject.layout.projectDirectory.dir("maven-repo")) }
+// app/build.gradle.kts
+implementation("com.themekit:honor-glass:1.0.1") {
+    exclude(group = "top.yukonga.miuix.kmp") // 使用方已有 Miuix 版本时
+}
+```
+- 可选 GitHub Packages：提供 `-Pgpr.user=<owner> -Pgpr.key=<token>` 时会额外发布到 `https://maven.pkg.github.com/LXgssy/honor-glass`。
+
+### 3. R8 / 混淆
+- `honor-glass/consumer-rules.pro` 随 AAR 自动进入使用方，keep `HonorGlassEngine`、`HonorSpringDrag`、token / data 类及 public API；embedded `assets/*.dex` 在运行时由 `DexClassLoader` 加载，不受 R8 影响。
+- `HonorGlassEngine` 通过反射访问 Honors SDK / repo 类，consumer rules 对 `com.hihonor.**`、`k5.**`、`u5.**` 关闭 missing-class 警告。
+- 使用方 release 混淆后仍应保留 `io.github.offlineglass.hook.ModernHookEntry` 等 LSPosed 入口（属于使用方规则）。
+
+### 4. 非荣耀设备回退
+- `HonorGlassEngine.isHonorDevice()` 检查 `Build.MANUFACTURER` / `Build.BRAND` 是否包含 `HONOR`；非荣耀设备 `initialize` 直接跳过 SDK 加载，`isLoaded = false`，不再尝试读取 assets/启动 `DexClassLoader`。
+- `HonorGlassBackdrop` 在 `!engine.isLoaded` 时回退 Compose 渐变玻璃：`MODE_FROSTED` / `MODE_LIQUID` 按深色/浅色主题给出不同渐变与亮边描边；`HonorGlassButton` / `HonorGlassTabBar` / `HonorGlassBottomBar` 等保留布局、点击、Compose 阴影与内容逻辑。
+- `HonorSpringDrag.create` 在框架类不存在时返回 `null`，调用方弹簧形变自动回退到 Compose 近似，不会崩溃。
+
+### 5. LSPosed 模块内使用
+```kotlin
+// ModernHookEntry / onModuleLoaded 时，宿主进程读不到模块 APK 的 assets
+com.themekit.honorglass.HonorGlassEngine.initialize(moduleApplicationInfo?.sourceDir)
+val engine = HonorGlassEngine.get(context)
+val glass = engine.createLayout(radiusPx)
+engine.apply(glass, HonorGlassEngine.MODE_LIQUID, radiusPx, interactive = true)
+engine.setColorModeListener(glass) { dark -> /* 原生取色回调 */ }
+```
+`initialize` 后引擎优先从模块 APK `assets/` 读取 dex；正常 App 进程仍从 AAR 的 `context.assets` 读取。
