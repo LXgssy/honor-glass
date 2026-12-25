@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -73,7 +72,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * The glass backdrop is Honor's interactive HnVisualEffectLayout using the Messages search
  * animator repo (SearchViewAnimatorParamsRepo): MICRO 3dp scaling, micro movement, edge
  * deformation, glow and spring-back, with skipRenderLayer=false so the native OUTER_SHADOW
- * moves and deforms with the capsule. Pointer input is observed at the Main pass: taps go to
+ * moves and deforms with the capsule. Press feedback is Honor's native highlight / glow only
+ * (the Messages search plate gets slightly brighter on press, never a dark scrim). Pointer input is observed at the Main pass: taps go to
  * the Compose text / clear children first, and once a drag passes touch slop on non-text area
  * the moves are consumed so the parent list does not scroll while the glass is pulled (like
  * StylableLayout's requestDisallowInterceptTouchEvent). The content layer mirrors the native
@@ -114,9 +114,6 @@ fun HonorGlassInput(
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val focusRequester = remember { FocusRequester() }
     val containerInteractionSource = remember { MutableInteractionSource() }
-    val textPressed by interactionSource.collectIsPressedAsState()
-    val containerPressed by containerInteractionSource.collectIsPressedAsState()
-    val pressed = textPressed || containerPressed
 
     var nativeGlassView by remember { mutableStateOf<View?>(null) }
     var glassScaleX by remember { mutableFloatStateOf(1f) }
@@ -288,10 +285,6 @@ fun HonorGlassInput(
                         onClick = { focusRequester.requestFocus() },
                     ),
             ) {
-                // Matches hwsearchview_search_bg_actived's 5% pressed scrim.
-                if (pressed) {
-                    Box(Modifier.fillMaxSize().background(Color(0x0C000000), shape))
-                }
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
