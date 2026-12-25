@@ -471,7 +471,6 @@ private fun HonorDemoPage(
                         selectedIndex = sampleTab,
                         onSelected = { sampleTab = it },
                         glassMode = glassMode,
-                        height = 44.dp,
                     )
                     HonorGlassButton(
                         onClick = {},
