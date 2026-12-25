@@ -90,6 +90,7 @@ internal fun HonorMenuSurface(
     cornerRadiusPx: Float,
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
+    scale: Float = 1f,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -117,7 +118,12 @@ internal fun HonorMenuSurface(
                     )
                 } else Modifier
             )
-            .graphicsLayer { this.alpha = alpha },
+            .graphicsLayer {
+                this.alpha = alpha.coerceIn(0f, 1f)
+                this.scaleX = scale
+                this.scaleY = scale
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
+            },
         contentAlignment = Alignment.TopStart,
     ) {
         HonorGlassBackdrop(
