@@ -28,4 +28,12 @@ object HonorGlassMotion {
     const val FOLLOW_DRAG_VELOCITY_FACTOR = 0.03f
     const val TAB_PROXIMITY_SCALE = 0.2f
     const val RUBBER_BAND_DP = 4f
+
+    const val TAB_FOLLOW_GROW_DP = 16f
+    const val TAB_FOLLOW_ALPHA_DAMPING = 1f
+    const val TAB_FOLLOW_ALPHA_STIFFNESS = 438.65f
+    const val TAB_FOLLOW_SCALE_DAMPING = 1f
+    const val TAB_FOLLOW_SCALE_STIFFNESS = 438.65f
+    const val TAB_FOLLOW_GATE_MS = 150L
+    const val SEGMENT_TAB_PROXIMITY_SCALE = 0.1f
 }
