@@ -8,6 +8,7 @@
 - `HonorGlassEngine` — 动态加载 assets 中的荣耀透明明 SDK dex 并应用材质。
 - `HonorGlassBackdrop` / `HonorGlassSurface` — 原生液态玻璃表面。
 - `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。尺寸对齐荣耀「联系人」HwBottomNavigationView 透明样式：总高 52dp、内容高 46dp、上下/指示器内边距 3dp、item_margin_offset 6dp（选中/跟随胶囊比单个 Tab 宽 12dp）、胶囊圆角 26dp、选中指示器圆角 23dp，屏幕左右边距 18dp。
+- `HonorGlassBottomBarWithAction` — 荣耀联系人风格的组合底栏：左侧 `HonorGlassBottomBar` 胶囊（weight 1）+ 12dp 间距 + 右侧 52dp `HonorGlassButton` 独立圆钮（ExpandButton 16dp 按压扩张）；外层左右 18dp 边距由调用方 modifier 控制。触摸/拖拽底栏时底栏 zIndex 抬到按钮之上，触摸/拖拽按钮时按钮在底栏之上，松手后 500ms 回落到默认层级（按钮在上，同联系人 addView 顺序）。
 - `HonorGlassSideBar` + `HonorGlassSideBarItem` — 侧边栏版本（用于 AI 随心握等场景）。
 - `HonorGlassButton` — 独立圆形玻璃按钮（搜索、恢复默认等），带原生按压/拖拽形变。
 - `HonorGlassContainer` — 静态荣耀液态玻璃容器（默认 24dp 圆角、16dp 内边距、原生 OUTER_SHADOW，承载任意内容，子控件保持正常点击）。
