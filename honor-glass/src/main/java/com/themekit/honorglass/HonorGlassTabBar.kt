@@ -357,15 +357,6 @@ fun HonorGlassTabBar(
     Box(
         modifier = modifier
             .height(height)
-            // Same Honor shadow token set as the bottom bar / standalone controls.
-            .dropShadow(
-                shape = containerShape,
-                shadow = Shadow(
-                    radius = tokens.shadowRadius,
-                    color = Color.Black,
-                    alpha = if (isInDark) tokens.shadowAlphaDark else tokens.shadowAlphaLight,
-                ),
-            )
             .onGloballyPositioned { coordinates ->
                 val width = coordinates.size.width.toFloat()
                 totalWidthPx = width
@@ -385,6 +376,26 @@ fun HonorGlassTabBar(
             .then(dampedDragAnimation.modifier),
         contentAlignment = Alignment.CenterStart,
     ) {
+        // Same Honor shadow token set as the bottom bar / standalone controls. It mirrors the
+        // native glass view's scale / translation so the shadow follows press deformation.
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = glassScaleX
+                    scaleY = glassScaleY
+                    translationX = glassTx
+                    translationY = glassTy
+                }
+                .dropShadow(
+                    shape = containerShape,
+                    shadow = Shadow(
+                        radius = tokens.shadowRadius,
+                        color = Color.Black,
+                        alpha = if (isInDark) tokens.shadowAlphaDark else tokens.shadowAlphaLight,
+                    ),
+                )
+        )
         if (glassActive) {
             HonorGlassBackdrop(
                 mode = glassMode,
