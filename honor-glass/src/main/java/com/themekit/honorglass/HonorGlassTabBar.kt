@@ -38,8 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -355,6 +357,15 @@ fun HonorGlassTabBar(
     Box(
         modifier = modifier
             .height(height)
+            // Same Honor shadow token set as the bottom bar / standalone controls.
+            .dropShadow(
+                shape = containerShape,
+                shadow = Shadow(
+                    radius = tokens.shadowRadius,
+                    color = Color.Black,
+                    alpha = if (isInDark) tokens.shadowAlphaDark else tokens.shadowAlphaLight,
+                ),
+            )
             .onGloballyPositioned { coordinates ->
                 val width = coordinates.size.width.toFloat()
                 totalWidthPx = width
