@@ -1,1 +1,28 @@
-# Honor glass engine loads its embedded transparency dex dynamically; nothing to keep.
+# Honor Glass component library consumer rules.
+#
+# The native glass engine loads Honor's transparency SDK + custom material repos from
+# assets/*.dex through DexClassLoader and reaches them only via reflection, so R8 cannot see
+# those references. Keep the reflection entry points and JVM names of the public runtime.
+
+-keep class com.themekit.honorglass.HonorGlassEngine { *; }
+-keep class com.themekit.honorglass.HonorGlassEngine$* { *; }
+-keep class com.themekit.honorglass.HonorSpringDrag { *; }
+-keep class com.themekit.honorglass.HonorSpringDrag$* { *; }
+
+# Keep the public API surface referenced from other modules / LSPosed entry points.
+-keep class com.themekit.honorglass.HonorGlassTokens { *; }
+-keep class com.themekit.honorglass.HonorGlassTokens$* { *; }
+-keep class com.themekit.honorglass.HonorGlassMenuItem { *; }
+-keep class com.themekit.honorglass.HonorGlassTab { *; }
+
+# Never shrink, obfuscate or relocate the embedded Honor transparency payloads.
+-keepclassmembers class * {
+    @androidx.compose.runtime.Composable <methods>;
+}
+
+# Silence missing-class warnings from reflection-only Honor SDK types on non-Honor builds.
+-dontwarn com.hihonor.**
+-dontwarn com.hihonor.uikit.transparency.**
+-dontwarn k5.**
+-dontwarn u5.**
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
