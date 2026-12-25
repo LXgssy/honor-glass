@@ -192,7 +192,7 @@ fun RowScope.HonorGlassBottomBarItem(
                 scaleX = scale
                 scaleY = scale
             },
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
@@ -302,7 +302,7 @@ fun HonorGlassBottomBar(
 
     fun indexAt(positionX: Float): Int {
         if (tabWidthPx == 0f) return currentIndex
-        val horizontalPaddingPx = with(density) { tokens.barPadding.toPx() }
+        val horizontalPaddingPx = with(density) { (tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset).toPx() }
         val logicalX = if (isLtr) positionX else totalWidthPx - positionX
         return ((logicalX - horizontalPaddingPx) / tabWidthPx)
             .toInt()
@@ -317,7 +317,7 @@ fun HonorGlassBottomBar(
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = 78f / 56f,
+            pressedScale = 62f / 46f,
             liquidFollow = glassActive,
             canDrag = { offset ->
                 offset.x in 0f..totalWidthPx
@@ -468,7 +468,7 @@ fun HonorGlassBottomBar(
     val tabScaleProvider = remember(glassActive, tabWidthPx, dampedDragAnimation, followAlpha) {
         { index: Int ->
             if (glassActive && tabWidthPx > 0f) {
-                val paddingPx = tokens.barPadding.value * density.density
+                val paddingPx = (tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset).value * density.density
                 val followCenter = paddingPx + (dampedDragAnimation.value + 0.5f) * tabWidthPx
                 val tabCenter = paddingPx + (index + 0.5f) * tabWidthPx
                 val distance = abs(followCenter - tabCenter)
@@ -511,11 +511,13 @@ fun HonorGlassBottomBar(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer { translationX = panelOffset },
+                cornerRadiusDp = tokens.baseCornerRadius.value,
                 onNativeViewReady = { nativeGlassView = it },
             )
         }
         if (glassActive && tabWidthPx > 0f) {
             val tabWidthDp = with(density) { tabWidthPx.toDp() }
+            val indicatorWidthDp = tabWidthDp + tokens.bottomBarItemMarginOffset * 2
             // Resting selected indicator: clean translucent pill with no blur/glass layer.
             // Tint matches SelectedGlassRepo's blur colours (light #000 alpha 15, dark #FFF
             // alpha 31) so the resting highlight keeps the same tone, but the content under
@@ -528,7 +530,7 @@ fun HonorGlassBottomBar(
                     // Official Reader order: HnSelectedIndicator is child index 0, below the
                     // item icon/text views, so its highlight never hides the label.
                     .zIndex(0f)
-                    .padding(horizontal = tokens.barPadding)
+                    .padding(horizontal = tokens.bottomBarPadding)
                     .graphicsLayer {
                         val progressOffset = dampedDragAnimation.value * tabWidthPx
                         translationX = if (isLtr) progressOffset + panelOffset + glassTx else -progressOffset + panelOffset + glassTx
@@ -542,7 +544,7 @@ fun HonorGlassBottomBar(
                     }
                     .clip(pillShape)
                     .height(tokens.itemHeight)
-                    .width(tabWidthDp)
+                    .width(indicatorWidthDp)
             ) {
                 AndroidView(
                     factory = { ctx ->
@@ -573,7 +575,7 @@ fun HonorGlassBottomBar(
             Box(
                 Modifier
                     .zIndex(3f)
-                    .padding(horizontal = tokens.barPadding)
+                    .padding(horizontal = tokens.bottomBarPadding)
                     .graphicsLayer {
                         val progressOffset = dampedDragAnimation.value * tabWidthPx
                         translationX = if (isLtr) progressOffset + panelOffset + glassTx else -progressOffset + panelOffset + glassTx
@@ -594,7 +596,7 @@ fun HonorGlassBottomBar(
                         alpha = followAlpha.value.coerceIn(0f, 1f)
                     }
                     .height(tokens.itemHeight)
-                    .width(tabWidthDp)
+                    .width(indicatorWidthDp)
             ) {
                 HonorGlassBackdrop(
                     mode = glassMode,
@@ -612,7 +614,7 @@ fun HonorGlassBottomBar(
             Modifier
                 .onGloballyPositioned { layoutCoordinates ->
                     totalWidthPx = layoutCoordinates.size.width.toFloat()
-                    val contentWidthPx = totalWidthPx - with(density) { (tokens.barPadding * 2).toPx() }
+                    val contentWidthPx = totalWidthPx - with(density) { ((tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset) * 2).toPx() }
                     tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                 }
                 .selectableGroup()
@@ -656,7 +658,10 @@ fun HonorGlassBottomBar(
                     } else Modifier
                 )
                 .height(tokens.barHeight)
-                .padding(tokens.barPadding),
+                .padding(
+                    horizontal = tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset,
+                    vertical = tokens.bottomBarPadding,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(
@@ -698,7 +703,7 @@ fun HonorGlassBottomBar(
                         )
                         .then(interactiveHighlight.modifier)
                         .height(tokens.itemHeight)
-                        .padding(horizontal = tokens.barPadding),
+                        .padding(horizontal = tokens.bottomBarPadding + tokens.bottomBarItemMarginOffset),
                     verticalAlignment = Alignment.CenterVertically,
                     content = { content(::activateTab) }
                 )
@@ -707,10 +712,11 @@ fun HonorGlassBottomBar(
 
         if (tabWidthPx > 0f && !glassActive) {
             val tabWidthDp = with(density) { tabWidthPx.toDp() }
+            val indicatorWidthDp = tabWidthDp + tokens.bottomBarItemMarginOffset * 2
             if (isBlurEnabled) {
                 Box(
                     Modifier
-                        .padding(horizontal = tokens.barPadding)
+                        .padding(horizontal = tokens.bottomBarPadding)
                         .graphicsLayer {
                             val progressOffset = dampedDragAnimation.value * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
@@ -752,12 +758,12 @@ fun HonorGlassBottomBar(
                             )
                         }
                         .height(tokens.itemHeight)
-                        .width(tabWidthDp)
+                        .width(indicatorWidthDp)
                 )
             } else {
                 Box(
                     Modifier
-                        .padding(horizontal = tokens.barPadding)
+                        .padding(horizontal = tokens.bottomBarPadding)
                         .graphicsLayer {
                             val progressOffset = dampedDragAnimation.value * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
@@ -765,7 +771,7 @@ fun HonorGlassBottomBar(
                         .clip(pillShape)
                         .background(accentColor.copy(alpha = 0.15f), pillShape)
                         .height(tokens.itemHeight)
-                        .width(tabWidthDp),
+                        .width(indicatorWidthDp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides accentColor) {
@@ -773,7 +779,7 @@ fun HonorGlassBottomBar(
                             Modifier
                                 .clearAndSetSemantics {}
                                 .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                                .requiredWidth(with(density) { (totalWidthPx - (tokens.barPadding * 2).toPx()).toDp() })
+                                .requiredWidth(with(density) { (tabWidthPx * tabsCount).toDp() })
                                 .height(tokens.itemHeight)
                                 .graphicsLayer {
                                     val progressOffset = dampedDragAnimation.value * tabWidthPx
