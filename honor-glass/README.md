@@ -7,7 +7,7 @@
 
 - `HonorGlassEngine` — 动态加载 assets 中的荣耀透明明 SDK dex 并应用材质。
 - `HonorGlassBackdrop` / `HonorGlassSurface` — 原生液态玻璃表面。
-- `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。尺寸对齐荣耀「联系人」HwBottomNavigationView 透明样式：总高 52dp、内容高 46dp、上下/指示器内边距 3dp、item_margin_offset 6dp（选中/跟随胶囊比单个 Tab 宽 12dp）、胶囊圆角 26dp、选中指示器圆角 23dp，屏幕左右边距 18dp。选中/跟随指示器内的图标与文字使用遮罩内变色：默认层在指示器路径内被裁掉（`ClipOp.Difference`），上层复制一份底栏内容并用 `accentColor` 绘制、裁剪在指示器胶囊路径内，因此只有被指示器覆盖的图标/文字变色，且无黑色重影。
+- `HonorGlassBottomBar` + `HonorGlassBottomBarItem` — 原生液态玻璃底栏。尺寸对齐荣耀「联系人」HwBottomNavigationView 透明样式：总高 52dp、内容高 46dp、上下/指示器内边距 3dp、item_margin_offset 6dp（选中/跟随胶囊比单个 Tab 宽 12dp）、胶囊圆角 26dp、选中指示器圆角 23dp，屏幕左右边距 18dp。选中/跟随指示器内的图标与文字采用 ThemeExtractor 同款单层 `SrcAtop` 遮罩内变色（`HonorGlassSelectedMask.kt`）：只绘制一层底栏内容，用离屏层在胶囊路径内把已有图标/文字像素染成 `accentColor`，不再复制第二层内容；胶囊的玻璃层位于内容层上方，因此变色图标会保留原生玻璃折射，且变色前后逐像素对齐、无重影，遮罩中心按外层 `glassScale` 反算避免边缘溢出。
 - `HonorGlassBottomBarWithAction` — 荣耀联系人风格的组合底栏：左侧 `HonorGlassBottomBar` 胶囊（weight 1）+ 12dp 间距 + 右侧 52dp `HonorGlassButton` 独立圆钮（ExpandButton 16dp 按压扩张）；外层左右 18dp 边距由调用方 modifier 控制。触摸/拖拽底栏时底栏 zIndex 抬到按钮之上，触摸/拖拽按钮时按钮在底栏之上，松手后 500ms 回落到默认层级（按钮在上，同联系人 addView 顺序）。
 - `HonorGlassSideBar` + `HonorGlassSideBarItem` — 侧边栏版本（用于 AI 随心握等场景）。
 - `HonorGlassButton` — 独立圆形玻璃按钮（搜索、恢复默认等），带原生按压/拖拽形变。
@@ -16,8 +16,8 @@
 - `HonorGlassInput` — 荣耀「信息」App 页面顶部同款液态玻璃输入框（38dp 胶囊、18dp 荣耀搜索/清空图标、14sp 文字、14sp 占位符、聚焦/清空/IME 搜索）。交互与信息 App 的 `HwSearchView`（`StylableLayout` / `search_plate`）一致：`HnVisualEffectLayout` 原生交互 + `SearchViewAnimatorParamsRepo`（MICRO 3dp 按压缩放、微位移、超界形变、发光、松手弹簧回弹、原生外阴影跟随移动形变），按压反馈为原生高光/发光（官方搜索条按下只会轻微变亮，没有变暗遮罩）；拖动超过 touchSlop 后消费 move 阻止外层列表滚动，文字/图标层逐帧镜像原生缩放位移与阴影保持贴合。
 - `HonorGlassTabBar` + `HonorGlassTab` — 荣耀钱包卡包页同款顶部液态玻璃分段 Tab 栏（36dp 全圆角容器、14sp 文字、按压/拖拽弹出 8dp 原生跟随胶囊并带弹簧拉扯形变）。
 - `HonorGlassIcons.kt` — 荣耀官方图标字形（`HonorGlassGlyph`：Search / Close / Dialer / Contacts / Favorites，静态绘图）与底栏官方 Tab 图标（`HonorGlassTabGlyph` + `HonorGlassTabIcon`）：未选中使用官方静态向量，选中时加载从荣耀「联系人」APK 提取的官方 `AnimatedVectorDrawable` 播放选中动画（电话听筒摆动、联系人缩放/位移、收藏 Star 弹跳，带官方 20 段 pathInterpolator）。`HonorGlassInput` 的搜索/清空图标已换成官方 `honor_glyph_search` / `honor_glyph_close`。
-- `HonorGlassMenu` + `HonorGlassMenuItem` — 荣耀日历「设置 → 日历视图 → 一周开始日」同款弹窗菜单，按 `HnNormalPopupWindow` / `HnPopupWindowOneShotAnimHelper` follow 模式逆向重写。材质使用日历官方 `hnnormal_popup_window_background`：90% 不透明的自适应浅/深灰（`#E6F7F7F7` / `#E6404040`）+ 30dp 圆角 + 阴影 + 细高光边，不是液态玻璃折射。尺寸对齐官方：最小宽 200dp、自动按最宽行测量（含 18dp 前置图标 + 12dp 间距 / 20dp 尾部图标 + 12dp 间距）、左右内边距 8dp + 行内 16dp、上下 8dp、行高 44dp、标题 16sp；支持前置图标、`checked` 勾选项、`trailingArrow` 右箭头、destructive 红色项与按压背景。动效：面板从锚点最近角的 36dp 方块出发，WINDOW_X/Y 弹簧移动中心，BG_HEIGHT 立即展开、BG_WIDTH 延迟 50ms，圆角 18dp→30dp，follow 背景 alpha 用 ANCHOR 弹簧，内容 alpha 用 CONTENT 弹簧并延迟 50ms；面板内容随面板缩放并被动态圆角裁剪；关闭用框架 exit 弹簧反向收回。定位对齐官方 popup：优先贴锚点左下展开、屏幕边距 18dp/上 32dp/下 30dp。
-- `HonorGlassOneShotMenu` — 荣耀日历主页右上角三点「一镜到底」菜单，按 `PopupWindow` non-follow one-shot 模式逆向重写。组件自带 40dp 圆形触发按钮，按钮与菜单面板共用同一块官方 90% 不透明自适应灰材质，因此形变过程没有材质断层。动效：面板从触发按钮精确矩形 + 圆形圆角（`buttonSize/2`）出发，WINDOW_X/Y 移动中心，BG_HEIGHT 立即增长、BG_WIDTH 延迟 50ms，圆角弹簧到 30dp；内容属于面板表面并随面板缩放、延迟 50ms 用 CONTENT 弹簧淡入；原按钮图标保持原位不缩放，用 `ANCHOR_ALPHA`（1754.6/83.78）快速淡出。关闭时内容淡出、面板弹簧缩回触发按钮，50ms 后图标淡回再显示按钮。面板默认按内容自动测宽（如 7 项带前置图标 + 一个右箭头为 222dp）、顶部与按钮顶对齐、右对齐并在空间不足时向上展开。
+- `HonorGlassMenu` + `HonorGlassMenuItem` — 荣耀「联系人」设置 →「通话记录合并」弹窗同款菜单（`DisplayModeActivity.showMergeModeMenu` → `PopupWindow.showNormalPopup` → `HnNormalPopupWindow.showAsDropDown` follow 模式）。材质改为联系人官方 `HnNormalPopupWindow` 的 `setViewStyleWithScenes(StyleType.FROSTED_GLASS_TRANSPARENCY, SceneType.General | SceneType.Immersive)`：整块面板是原生磨砂玻璃（真实背景模糊 + 自适应霜面 + 30dp 动态圆角 + 原生外阴影），不再使用 `#E6F7F7F7` / `#E6404040` 实色面；`HonorGlassEngine` 使用 SDK 默认 Frosted HighGrade 材质，并在弹簧形变过程中只刷新原生圆角、不重建 HnGlassEffect。菜单行/尺寸沿用官方参数：最小宽 200dp、自动按最宽行测量（含 18dp 前置图标 + 12dp 间距 / 20dp 尾部图标 + 12dp 间距）、左右内边距 8dp + 行内 16dp、上下 8dp、行高 44dp、标题 16sp；支持前置图标、`checked` 勾选项（如「按时间」/「按联系人」）、`trailingArrow` 右箭头、destructive 红色项与按压背景。动效：面板从锚点最近角的 36dp 方块出发，WINDOW_X/Y 弹簧移动中心，BG_HEIGHT 立即展开、BG_WIDTH 延迟 50ms，圆角 18dp→30dp，follow 背景 alpha 用 ANCHOR 弹簧，内容 alpha 用 CONTENT 弹簧并延迟 50ms；面板内容随面板缩放并被动态圆角裁剪；关闭用框架 exit 弹簧反向收回。定位对齐官方 popup：优先贴锚点左下展开、屏幕边距 18dp/上 32dp/下 30dp。
+- `HonorGlassOneShotMenu` — 荣耀「联系人」电话页右上角三点「一镜到底」菜单，按 `DialpadFragment.hookOverflowMenuButton` → `HnNormalPopupWindow` + `HnPopOneShotAnimUtils(DEFAULT)` + `HnPopupWindowOneShotAnimHelper` / `HnMenuOneshotTransMaterialUtil` 逆向重写。触发按钮与菜单面板共用同一块联系人官方 `FROSTED_GLASS_TRANSPARENCY` 原生磨砂玻璃材质，因此一镜到底形变过程没有材质断层。动效：面板从触发按钮精确矩形 + 圆形圆角（`buttonSize/2`）出发，WINDOW_X/Y 移动中心，BG_HEIGHT 立即增长、BG_WIDTH 延迟 50ms，圆角弹簧到 30dp；内容属于面板表面并随面板缩放、延迟 50ms 用 CONTENT 弹簧淡入；原按钮图标保持原位不缩放，用 `ANCHOR_ALPHA`（1754.6/83.78）快速淡出。关闭时内容淡出、面板弹簧缩回触发按钮，50ms 后图标淡回再显示按钮。面板默认按内容自动测宽（如 7 项带前置图标 + 一个右箭头为 222dp）、顶部与按钮顶对齐、右对齐并在空间不足时向上展开。
 - `HonorGlassOverlayHost` — 屏内覆盖层宿主（**必须包在页面根部**）。`HonorGlassMenu` / `HonorGlassOneShotMenu` 通过此宿主在同一窗口内叠在页面之上渲染；覆盖层同时负责点击外部关闭和面板点击不穿透。
 - `HonorGlassTheme` / `HonorGlassTokens` — 尺寸、阴影、圆角 token。
 - `HonorGlassMotion` — 与测试 App 一致的弹簧与形变参数。
@@ -54,7 +54,7 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
         // 官方底栏图标：选中播放官方 AVD 动画
         HonorGlassTabIcon(HonorGlassTabGlyph.Dialer, selected = true, tint = Color.Black)
 
-        // 官方弹窗菜单（日历一周开始日同款材质与弹簧）
+        // 官方弹窗菜单（联系人「通话记录合并」同款磨砂玻璃材质与弹簧）
         val menuAnchor = rememberHonorGlassMenuAnchorState()
         Box {
             HonorGlassButton(
@@ -66,13 +66,13 @@ HonorGlassOverlayHost {          // 放在页面根部，菜单覆盖层才能�
                 onDismissRequest = { showMenu = false },
                 anchorState = menuAnchor,
                 items = listOf(
-                    HonorGlassMenuItem("星期日", onClick = { /* ... */ }),
-                    HonorGlassMenuItem("星期一", checked = true, onClick = { /* ... */ }),
+                    HonorGlassMenuItem("按时间", checked = true, onClick = { /* ... */ }),
+                    HonorGlassMenuItem("按联系人", onClick = { /* ... */ }),
                 ),
             )
         }
 
-        // 一镜到底三点菜单（组件自带 40dp 圆形按钮，日历主页右上角同款）
+        // 一镜到底三点菜单（组件自带 40dp 圆形按钮，联系人电话页右上角同款）
         HonorGlassOneShotMenu(
             items = listOf(
                 HonorGlassMenuItem("筛选", trailingArrow = true, onClick = { /* ... */ }),
